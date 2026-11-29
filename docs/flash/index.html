@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BigFarm : installer un module</title>
+<style>
+
+:root{--bg:#f3f6ef;--card:#fff;--ink:#243b35;--soft:#5f726a;--line:#dbe4d7;--accent:#2f6b52;--warn:#b4530a;--warnbg:#fdebdc;--code:#eaf0e6}
+@media (prefers-color-scheme:dark){:root{--bg:#121a17;--card:#1b2521;--ink:#e6efe9;--soft:#9db0a7;--line:#31403a;--accent:#7fd0a8;--warn:#ffb375;--warnbg:#43301f;--code:#101714}}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px} h1{font-size:26px;line-height:1.2} h2{font-size:20px;margin:32px 0 4px}
+a{color:var(--accent)} [id]{scroll-margin-top:70px}
+.bar{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2;border-bottom:1px solid var(--line)}
+progress{width:100%;height:10px;accent-color:var(--accent)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0} nav a{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;text-decoration:none}
+ol,ul.plain{list-style:none;padding:0} li[data-item]{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+li.ok{opacity:.65} li.bad{border-color:var(--warn);background:var(--warnbg)}
+label{display:flex;gap:12px;cursor:pointer} input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--accent)}
+.d{color:var(--soft);margin:4px 0 0 36px;overflow-wrap:anywhere} .tag{font-size:11px;text-transform:uppercase;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:1px 5px}
+pre{background:var(--code);color:var(--ink);padding:10px;border-radius:8px;overflow-x:auto;font-size:13px} code{background:var(--code);border-radius:4px;padding:0 3px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+.pb{font-size:13px;margin:8px 0 0 36px;padding:4px 10px} .pb[aria-pressed=true]{border-color:var(--warn);color:var(--warn)}
+textarea{width:100%;margin-top:8px;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0 0;color:var(--soft)}
+li[data-kind=q]{border-left:4px solid var(--accent)} li[data-kind=q] textarea{display:block}
+select{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin:6px 0 12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:12px 0}
+.muted{color:var(--soft)} .button{font:inherit;font-weight:600;background:var(--accent);color:var(--card);border:0;border-radius:10px;padding:10px 18px;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Installer un module BigFarm</h1>
+  <section class="panel">
+    <p>Sur un ordinateur avec Chrome ou Edge. Choisis le module :</p>
+    <label>Module<select id="device"><option value="">Choisir…</option></select></label>
+    <div id="info" hidden>
+      <p><strong>Il faut :</strong> <span id="needs"></span></p>
+      <ol id="steps"></ol>
+      <p id="note" class="muted" hidden></p>
+    </div>
+    <p id="missing" hidden>Le firmware n'est pas publié ici : cette page ne fonctionne que sur le site déployé par GitHub Pages.</p>
+    <esp-web-install-button hidden>
+      <button slot="activate" class="button">Installer le firmware</button>
+      <span slot="unsupported">Ce navigateur ne sait pas flasher : utilise Chrome ou Edge sur ordinateur.</span>
+      <span slot="not-allowed">La page doit être ouverte en HTTPS.</span>
+    </esp-web-install-button>
+    <p class="muted" id="versionLine" hidden>Version proposée : <span id="version">?</span></p>
+    <p class="muted" id="tip" hidden></p>
+  </section>
+  <p><a href="../">← Retour au guide de test</a></p>
+</main>
+<script type="module">
+  const $ = (s) => document.querySelector(s);
+  const button = $("esp-web-install-button");
+  const data = await (await fetch("./devices.json")).json();
+  const select = $("#device");
+  for (const d of data.devices) select.add(new Option(d.name, d.id));
+  const show = (id, on) => { $(id).hidden = !on; };
+  select.onchange = async () => {
+    const device = data.devices.find((d) => d.id === select.value);
+    for (const id of ["#info", "#missing", "#versionLine", "#tip"]) show(id, false);
+    button.hidden = true;
+    if (!device) return;
+    $("#needs").textContent = device.needs;
+    $("#steps").replaceChildren(...device.steps.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+    $("#note").textContent = device.note || ""; show("#note", !!device.note);
+    show("#info", true);
+    $("#tip").textContent = device.tip || ""; show("#tip", !!device.tip);
+    try {
+      const response = await fetch(device.manifest, { cache: "no-store" });
+      if (!response.ok) throw new Error();
+      const manifest = await response.json();
+      await import("./esp-web-tools/install-button.js");
+      if (select.value !== device.id) return;
+      button.setAttribute("manifest", device.manifest); button.hidden = false;
+      $("#version").textContent = manifest.version; show("#versionLine", true);
+    } catch { show("#missing", true); }
+  };
+</script>
+</body>
+</html>
