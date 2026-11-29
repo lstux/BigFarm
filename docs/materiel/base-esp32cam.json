@@ -1,0 +1,802 @@
+{
+ "app": "ProtoBoardDesigner",
+ "version": 1,
+ "board": {
+  "w": 14,
+  "h": 20,
+  "show": true
+ },
+ "parts": [
+  {
+   "id": "26d34c1b67",
+   "type": "esp32-cam-hw297",
+   "x": 1,
+   "y": 12,
+   "r": 0,
+   "f": false,
+   "label": "ESP32-CAM (sur barrettes femelles)",
+   "names": []
+  },
+  {
+   "id": "c1deb1f662",
+   "type": "hdrM",
+   "x": 0,
+   "y": 0,
+   "r": 0,
+   "f": false,
+   "label": "I2C",
+   "names": [
+    "3V3",
+    "GND",
+    "SCL",
+    "SDA"
+   ],
+   "n": 4,
+   "rows": 1
+  },
+  {
+   "id": "d044a49b3f",
+   "type": "hdrM",
+   "x": 5,
+   "y": 0,
+   "r": 0,
+   "f": false,
+   "label": "Accu",
+   "names": [
+    "BAT+",
+    "BAT-"
+   ],
+   "n": 2,
+   "rows": 1
+  },
+  {
+   "id": "098264affc",
+   "type": "mh-cd42",
+   "x": 13,
+   "y": 0,
+   "r": 0,
+   "f": true,
+   "label": "MH-CD42",
+   "names": []
+  },
+  {
+   "id": "610a552d71",
+   "type": "hdrM",
+   "x": 13,
+   "y": 2,
+   "r": 1,
+   "f": false,
+   "label": "Charge 5V",
+   "names": [
+    "5V IN",
+    "GND"
+   ],
+   "n": 2,
+   "rows": 1
+  },
+  {
+   "id": "71a5fe898c",
+   "type": "interrupteur-3-pattes",
+   "x": 0,
+   "y": 2,
+   "r": 1,
+   "f": false,
+   "label": "ON/OFF",
+   "names": []
+  },
+  {
+   "id": "cb02b99005",
+   "type": "bouton-poussoir-6mm",
+   "x": 11,
+   "y": 4,
+   "r": 0,
+   "f": false,
+   "label": "BOOT",
+   "names": []
+  },
+  {
+   "id": "66a05fc4ae",
+   "type": "bouton-poussoir-6mm",
+   "x": 11,
+   "y": 8,
+   "r": 0,
+   "f": false,
+   "label": "RESET",
+   "names": []
+  },
+  {
+   "id": "231f9efd33",
+   "type": "hdrM",
+   "x": 11,
+   "y": 11,
+   "r": 0,
+   "f": false,
+   "label": "EN",
+   "names": [
+    "EN"
+   ],
+   "n": 1,
+   "rows": 1
+  },
+  {
+   "id": "efd60b7e2a",
+   "type": "hdrM",
+   "x": 13,
+   "y": 12,
+   "r": 1,
+   "f": false,
+   "label": "UART",
+   "names": [
+    "GND",
+    "TX",
+    "RX",
+    "5V"
+   ],
+   "n": 4,
+   "rows": 1
+  },
+  {
+   "id": "b6a96c1f63",
+   "type": "hdrM",
+   "x": 5,
+   "y": 8,
+   "r": 0,
+   "f": false,
+   "label": "IO33",
+   "names": [
+    "IO33"
+   ],
+   "n": 1,
+   "rows": 1
+  },
+  {
+   "id": "5906668d88",
+   "type": "axial",
+   "x": 6,
+   "y": 4,
+   "r": 1,
+   "f": false,
+   "label": "R1 100k",
+   "names": [],
+   "n": 3,
+   "kind": "res"
+  },
+  {
+   "id": "19617edc32",
+   "type": "axial",
+   "x": 6,
+   "y": 8,
+   "r": 1,
+   "f": false,
+   "label": "R2 100k",
+   "names": [],
+   "n": 3,
+   "kind": "res"
+  }
+ ],
+ "wires": [
+  {
+   "id": "3a95a1529c",
+   "c": "#f5f5f5",
+   "pts": [
+    [
+     11,
+     11
+    ],
+    [
+     10,
+     11
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     11,
+     8
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "08da32b07c",
+   "c": "#43a047",
+   "pts": [
+    [
+     13,
+     14
+    ],
+    [
+     10,
+     14
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "54dc8d811e",
+   "c": "#fdd835",
+   "pts": [
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     17
+    ],
+    [
+     1,
+     17
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "2a5200d0e0",
+   "c": "#e53935",
+   "pts": [
+    [
+     13,
+     2
+    ],
+    [
+     13,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "d4065453a8",
+   "c": "#1e88e5",
+   "pts": [
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     16
+    ],
+    [
+     1,
+     16
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "0ce12d762b",
+   "c": "#8e24aa",
+   "pts": [
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     10,
+     1
+    ],
+    [
+     10,
+     0
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "b5cb91efef",
+   "c": "#8e24aa",
+   "pts": [
+    [
+     6,
+     4
+    ],
+    [
+     6,
+     1
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "a40c557ff9",
+   "c": "#e53935",
+   "pts": [
+    [
+     13,
+     15
+    ],
+    [
+     12,
+     15
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     7,
+     19
+    ],
+    [
+     1,
+     19
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "365dd05e91",
+   "c": "#e53935",
+   "pts": [
+    [
+     0,
+     3
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     7,
+     7
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "8dd27157ef",
+   "c": "#e53935",
+   "pts": [
+    [
+     0,
+     2
+    ],
+    [
+     8,
+     2
+    ],
+    [
+     8,
+     0
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "81f31d13ba",
+   "c": "#f5f5f5",
+   "pts": [
+    [
+     11,
+     4
+    ],
+    [
+     9,
+     4
+    ],
+    [
+     9,
+     17
+    ],
+    [
+     10,
+     17
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "b17d1d0d89",
+   "c": "#8e24aa",
+   "pts": [
+    [
+     6,
+     8
+    ],
+    [
+     5,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "9453a74916",
+   "c": "#8e24aa",
+   "pts": [
+    [
+     6,
+     7
+    ],
+    [
+     6,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "a1ae162e27",
+   "c": "#fb8c00",
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     18
+    ],
+    [
+     8,
+     18
+    ],
+    [
+     8,
+     19
+    ],
+    [
+     10,
+     19
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "c7dc182124",
+   "c": "#43a047",
+   "pts": [
+    [
+     13,
+     13
+    ],
+    [
+     10,
+     13
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "747651ffda",
+   "c": "#212121",
+   "pts": [
+    [
+     13,
+     12
+    ],
+    [
+     10,
+     12
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "994a23d778",
+   "c": "#212121",
+   "pts": [
+    [
+     13,
+     8
+    ],
+    [
+     13,
+     9
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     10,
+     12
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "4dad7060ee",
+   "c": "#212121",
+   "pts": [
+    [
+     6,
+     11
+    ],
+    [
+     8,
+     11
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "627c0846fe",
+   "c": "#212121",
+   "pts": [
+    [
+     13,
+     4
+    ],
+    [
+     12,
+     4
+    ],
+    [
+     12,
+     3
+    ],
+    [
+     11,
+     3
+    ],
+    [
+     8,
+     3
+    ],
+    [
+     8,
+     9
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "476497c65c",
+   "c": "#212121",
+   "pts": [
+    [
+     13,
+     3
+    ],
+    [
+     13,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "1cbf16056d",
+   "c": "#212121",
+   "pts": [
+    [
+     11,
+     0
+    ],
+    [
+     11,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "b744adad6e",
+   "c": "#212121",
+   "pts": [
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     7,
+     3
+    ],
+    [
+     8,
+     3
+    ]
+   ],
+   "iso": true
+  },
+  {
+   "id": "3ea7efb0df",
+   "c": "#212121",
+   "pts": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     11
+    ],
+    [
+     0,
+     11
+    ],
+    [
+     0,
+     18
+    ],
+    [
+     1,
+     18
+    ]
+   ],
+   "iso": true
+  }
+ ],
+ "components": {
+  "esp32-cam-hw297": {
+   "id": "esp32-cam-hw297",
+   "name": "ESP32-CAM (AI Thinker / HW-297)",
+   "label": "ESP32-CAM",
+   "category": "Cartes",
+   "tags": [
+    "camera",
+    "wifi",
+    "ov2640",
+    "microsd"
+   ],
+   "description": "2×8 broches, écart 9 pas, caméra en haut (vue de dessus, côté caméra)",
+   "color": "#1d2a44",
+   "body": {
+    "x0": -0.8,
+    "y0": -7.9,
+    "x1": 9.8,
+    "y1": 7.7
+   },
+   "deco": [
+    {
+     "shape": "chip",
+     "x": 2.5,
+     "y": -6.6,
+     "w": 4,
+     "h": 3.4
+    },
+    {
+     "shape": "rect",
+     "x": 1.4,
+     "y": -7.4,
+     "w": 6.2,
+     "h": 6.0,
+     "fill": "#c3c8cf"
+    },
+    {
+     "shape": "antenna",
+     "x": 0.5,
+     "y": 2.2,
+     "w": 2.2,
+     "h": 4.6
+    }
+   ],
+   "columns": [
+    {
+     "x": 0,
+     "pins": [
+      "IO4",
+      "IO2:strap",
+      "IO14",
+      "IO15:strap",
+      "IO13",
+      "IO12:strap",
+      "GND1:gnd",
+      "5V:power"
+     ]
+    },
+    {
+     "x": 9,
+     "pins": [
+      "GND2:gnd",
+      "U0T/IO1:uart",
+      "U0R/IO3:uart",
+      "VCC:power",
+      "GND3:gnd",
+      "IO0:strap",
+      "IO16:avoid",
+      "3V3:power"
+     ]
+    }
+   ],
+   "buses": [
+    [
+     "GND1",
+     "GND2",
+     "GND3"
+    ]
+   ],
+   "notes": {
+    "GND1": "Les trois GND sont reliées sur la carte",
+    "IO4": "LED blanche (flash) ; DATA1 de la SD en 4 bits",
+    "IO2": "SD DATA0 (mode 1 bit) ; strapping",
+    "IO14": "SD CLK",
+    "IO15": "SD CMD ; strapping",
+    "IO13": "Libre avec la SD en 1 bit : SDA de l'I2C BigFarm",
+    "IO12": "Libre avec la SD en 1 bit : SCL de l'I2C BigFarm. Strapping MTDI : à l'état haut au démarrage, Flash en 1,8 V → fusible 3,3 V obligatoire avant d'y mettre une résistance de tirage",
+    "IO0": "Horloge caméra (XCLK) + mode programmation à la masse au démarrage (bouton BOOT)",
+    "IO16": "PSRAM : ne pas utiliser",
+    "VCC": "3,3 V ou 5 V selon le pont de soudure de la carte : ne pas utiliser",
+    "U0T/IO1": "TX de la carte → RX de l'adaptateur USB-série",
+    "U0R/IO3": "RX de la carte ← TX de l'adaptateur USB-série",
+    "5V": "Alimentation 5 V (sortie du MH-CD42 via l'interrupteur)"
+   }
+  },
+  "mh-cd42": {
+   "id": "mh-cd42",
+   "name": "Chargeur + boost 5 V MH-CD42 (IP5306)",
+   "label": "MH-CD42",
+   "category": "Alimentation",
+   "tags": [
+    "ip5306",
+    "lithium",
+    "batterie",
+    "boost",
+    "chargeur"
+   ],
+   "description": "Accu Li-ion 1S, charge et sortie 5 V ; 6 picots au pas de 2,54, se monte à plat ou debout",
+   "color": "#1a1a1a",
+   "body": {
+    "x0": -0.7,
+    "y0": -0.5,
+    "x1": 5.7,
+    "y1": 0.5
+   },
+   "rows": [
+    {
+     "y": 0,
+     "pins": [
+      "VIN:power",
+      "GND1:gnd",
+      "GND2:gnd",
+      "BAT:power",
+      "GND3:gnd",
+      "OUT5V:power"
+     ]
+    }
+   ],
+   "buses": [
+    [
+     "GND1",
+     "GND2",
+     "GND3"
+    ]
+   ],
+   "notes": {
+    "VIN": "Entrée de charge 5 V (charge et sortie 5 V possibles en même temps)",
+    "BAT": "Accu Li-ion 1S (+)",
+    "OUT5V": "Sortie boost 5 V. Le boost s'éteint seul si la consommation reste sous ~50 mA environ 30 s ; il se rallume quand une charge est branchée ou par un appui sur KEY",
+    "GND1": "Les trois GND sont reliées sur le module"
+   }
+  }
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "BigFarm",
+  "tagline": "Surveillance et automatisation modulaires pour une petite culture indoor",
+  "repo": "lstux/BigFarm",
+  "branch": "main",
+  "home": "README.md",
+  "nav": [
+    { "title": "Accueil", "src": "README.md" },
+    { "title": "Installer", "src": "docs/installer.md" },
+    { "title": "Guide de test", "src": "docs/guide-test.html" },
+    { "title": "Construire", "src": "docs/construire.md" },
+    { "title": "Caméra", "src": "docs/camera.md" },
+    { "title": "Centrale", "src": "docs/centrale.md" },
+    { "title": "Réseau et mises à jour", "src": "docs/reseau-et-maj.md" },
+    { "title": "Matériel", "src": "docs/materiel.md" },
+    { "title": "Décisions", "src": "docs/decisions.md" }
+  ]
+}

@@ -1,11 +1,11 @@
-name: Site (guide de test et flasher)
+name: Site (README, guides et flasher)
 
 on:
   push:
     branches: [main]
-    paths: ["docs/guide-test.html", "docs/flash/**", "firmware/**", "tools/build_site.sh", ".github/workflows/pages.yml"]
+    paths: ["README.md", "docs/**", "site.json", "firmware/**", "tools/build_site.sh", "tools/site/**", ".github/workflows/pages.yml"]
   pull_request:
-    paths: ["docs/guide-test.html", "docs/flash/**", "firmware/**", "tools/build_site.sh", ".github/workflows/pages.yml"]
+    paths: ["README.md", "docs/**", "site.json", "firmware/**", "tools/build_site.sh", "tools/site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -33,10 +33,10 @@ jobs:
           restore-keys: pio-site-
       - name: Compile les firmwares
         run: |
-          python -m pip install --upgrade platformio
+          python -m pip install --upgrade platformio markdown
           pio run -d firmware/cam -e esp32cam
           pio run -d firmware/central -e guition-4848s040
-      - name: Assemble le site (guide + flasher)
+      - name: Assemble le site (pages, guide, flasher)
         run: tools/build_site.sh
       - uses: actions/upload-pages-artifact@v3
         with:
