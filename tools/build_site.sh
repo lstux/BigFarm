@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# Assemble le site GitHub Pages dans _site/ : guide de test + page de flash (caméra et centrale).
-# Prérequis : firmwares compilés (pio run dans firmware/cam et firmware/central) et npm.
+# Assemble le site GitHub Pages dans _site/ : pages Markdown + guide de test + page de flash (caméra et centrale).
+# Prérequis : firmwares compilés (pio run dans firmware/cam et firmware/central), npm et le paquet Python « markdown ».
 set -euo pipefail
 cd "$(dirname "$0")/.."
 core="${PLATFORMIO_CORE_DIR:-$HOME/.platformio}"
 
-rm -rf _site
-mkdir -p _site/flash
-cp docs/guide-test.html _site/index.html
-cp docs/flash/index.html docs/flash/devices.json _site/flash/
+# Pages Markdown (README et docs/), guide de test et page de flash : voir tools/site/build.py
+python3 tools/site/build.py _site
 
 boot_app0="$(find "$core/packages" -path '*/tools/partitions/boot_app0.bin' | head -n1)"
 [ -n "$boot_app0" ] || { echo "boot_app0.bin introuvable" >&2; exit 1; }
