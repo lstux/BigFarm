@@ -1,6 +1,6 @@
 # BigFarm
 
-Système modulaire de surveillance et d'automatisation pour une petite culture indoor (mini-tente d'environ 60 × 120 cm au départ). Chaque module est une carte ESP32 qui garde ses fonctions essentielles même sans réseau.
+Système modulaire pour surveiller ses plantes vertes : une caméra, des mesures et, plus tard, quelques commandes. Chaque module est une carte ESP32 qui garde ses fonctions essentielles même sans réseau.
 
 ![Écran d'accueil de la centrale (rendu du simulateur)](docs/captures/central-accueil.png)
 

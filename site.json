@@ -1,6 +1,6 @@
 {
   "title": "BigFarm",
-  "tagline": "Surveillance et automatisation modulaires pour une petite culture indoor",
+  "tagline": "Surveiller ses plantes vertes avec des modules ESP32",
   "repo": "lstux/BigFarm",
   "branch": "main",
   "home": "README.md",
