@@ -2,7 +2,7 @@
 
 Système modulaire pour surveiller ses plantes vertes : une caméra, des mesures et, plus tard, quelques commandes. Chaque module est une carte ESP32 qui garde ses fonctions essentielles même sans réseau.
 
-![Page Caméra de la centrale (rendu du simulateur)](docs/captures/central-camera.png)
+![Écran d'accueil de la centrale (rendu du simulateur)](docs/captures/central-accueil.png)
 
 ## Les modules
 

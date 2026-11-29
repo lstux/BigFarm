@@ -259,7 +259,7 @@ static lv_obj_t *valueCard(lv_obj_t *parent, const char *name, const char *value
 }
 
 static void buildHome(lv_obj_t *p) {
-  pageTitle(p, "MINI TENTE");
+  pageTitle(p, "MES PLANTES");
   const lv_coord_t half = (kW - 24 - 10) / 2;
   valueCard(p, "Température", "— °C", "aucun capteur", half, 100);
   valueCard(p, "Humidité", "— %", "aucun capteur", half, 100);
