@@ -5,14 +5,14 @@
       "needs": "une ESP32-CAM (HW-297, famille AI Thinker) avec son adaptateur ESP32-CAM-MB, un câble USB de données, et une carte microSD (FAT32) pour les photos et le timelapse.",
       "steps": ["Branche l'adaptateur et ferme tout moniteur série.", "Clique sur le bouton, puis choisis le port USB.", "Mise à jour : laisse « Erase device » décochée pour garder le Wi-Fi et les réglages."],
       "tip": "La connexion échoue ? Maintiens le bouton IO0 de l'adaptateur pendant que tu choisis le port. Sur la base sur plaque, sans adaptateur : maintiens BOOT, appuie sur RESET, relâche RESET, puis clique. À la fin, relâche BOOT et appuie sur RESET.",
-      "note": "Les mises à jour suivantes peuvent se faire sans câble (OTA), depuis la page /maj du module."
+      "note": "Les mises à jour suivantes peuvent se faire sans câble (OTA), depuis la page /maj du module, qui peut aussi télécharger elle-même la dernière version du site."
     },
     {
       "id": "central", "name": "Centrale · Guition 4848S040", "manifest": "./central/manifest.json",
       "needs": "la centrale Guition ESP32-S3 4848S040, un câble USB de données et une carte microSD (FAT32) insérée.",
       "steps": ["Branche la carte et ferme tout moniteur série.", "Clique sur le bouton, puis choisis le port USB.", "Mise à jour : laisse « Erase device » décochée pour garder le Wi-Fi et les réglages."],
       "tip": "Aucun port visible ? Si ta carte a un bouton BOOT, maintiens-le en branchant l'USB, puis relâche.",
-      "note": "Les mises à jour suivantes peuvent se faire sans câble (OTA), depuis la page /maj de la centrale."
+      "note": "Les mises à jour suivantes peuvent se faire sans câble (OTA), depuis la page /maj de la centrale, qui peut aussi télécharger elle-même la dernière version du site."
     }
   ]
 }

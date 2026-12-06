@@ -22,7 +22,19 @@ Chaque module est joignable sur `http://<nom>.local/`. Par défaut c'est son ide
 - **Depuis PlatformIO** : `pio run -d firmware/cam -e esp32cam-ota -t upload --upload-port <nom>.local` (centrale : `-e guition-4848s040-ota`). Mot de passe `bigfarm-setup`, déjà configuré dans `platformio.ini`.
 - **Depuis le navigateur** : page `/maj` du module, envoyer le fichier `firmware.bin` (dans `.pio/build/<environnement>/`).
 
+- **Depuis le site du projet** : page `/maj` du module, section « Depuis le site du projet » : « Vérifier » lit la dernière version compilée par GitHub (celle de la page de flash), « Installer » la fait télécharger par le module lui-même, en HTTPS, sans passer par l'ordinateur. Le module regarde aussi tout seul une fois par jour (90 s après le démarrage, puis toutes les 24 h) et l'indique sur la page. Commande série : `maj-site` (lire) et `maj-site installer`.
+
 La centrale affiche la progression à l'écran et coupe le flux de la caméra pendant la mise à jour.
+
+### Retour automatique à la version précédente
+
+Après une mise à jour (quelle que soit la façon), le nouveau firmware doit retrouver le Wi-Fi en moins de 3 minutes : il est alors gardé (« nouveau firmware validé » sur le port série). Sinon, ou s'il plante avant, le module revient tout seul à la version d'avant. Il faut avoir flashé une fois par USB un firmware qui gère ce retour (caméra 0.6.0, centrale 0.5.0 ou plus) ; les mises à jour d'après en profitent.
+
+### Comment ça marche
+
+- Le site publie pour chaque module `flash/<cam|central>/manifest.json` (version, taille et md5 de `firmware.bin`) et `firmware.bin`, à chaque fusion dans `main`.
+- Le module compare la version publiée à la sienne et n'installe qu'une version plus récente ; le md5 est vérifié avant d'adopter le nouveau firmware.
+- Le HTTPS s'appuie sur les certificats racine de Mozilla, embarqués à la compilation (`tools/crt_bundle.py` de BigFarmCore, environ 50 Ko). Le firmware n'est pas signé : le module fait confiance au site GitHub Pages du projet.
 
 ## Si ça ne marche pas
 

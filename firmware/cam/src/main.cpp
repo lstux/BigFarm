@@ -257,6 +257,16 @@ static void setupConsole() {
   console.add("heure", "affiche l'heure (NTP)", [](const String &) {
     Serial.printf("%s (%s)\n", bf::nowText().c_str(), bf::timeValid() ? "synchronisée" : "non synchronisée");
   });
+  console.add("maj-site", "maj-site [installer] : dernière version publiée sur le site, ou l'installer", [](const String &args) {
+    if (args == "installer") {
+      bf::otaSiteInstall();
+      Serial.println("Mise à jour demandée : téléchargement dans un instant.");
+    } else if (bf::otaSiteCheck()) {
+      Serial.printf("Version publiée : %s%s\n", bf::otaSiteLatest().c_str(), bf::otaSiteNewer() ? " (plus récente : « maj-site installer »)" : " (déjà installée)");
+    } else {
+      Serial.println("Site illisible pour l'instant (Wi-Fi ?)");
+    }
+  });
   console.add("redemarrer", "redémarre le module", [](const String &) { ESP.restart(); });
 }
 
