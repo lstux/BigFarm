@@ -562,12 +562,12 @@ static const char kPageHtml[] PROGMEM = R"HTML(
 <style>
 [hidden]{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 18px}
-.etat b{color:#1fbf8f}
-table.series td,table.series th{padding:4px 6px;border-bottom:1px solid #eee}
+.etat b{color:var(--accent)}
+table.series td,table.series th{padding:4px 6px;border-bottom:1px solid var(--border)}
 table.series button{font-size:.8em;padding:4px 8px}
 .lecteur{background:#111;border-radius:6px;text-align:center;min-height:120px}
 .lecteur img{max-width:100%;display:block;margin:auto}
-#msg{min-height:1.2em}.err{color:#c0392b}
+#msg{min-height:1.2em}.err{color:var(--danger)}
 </style>
 <section><h2>État</h2><div class="etat" id="etat">Chargement…</div>
 <p><button id="bnouvelle">Nouvelle série</button> <button id="breprendre" class="second">Reprendre</button>
@@ -581,7 +581,7 @@ table.series button{font-size:.8em;padding:4px 8px}
 <label>Plage horaire : de<br><input type="time" name="debut"></label>
 <label>à (vide = toute la journée)<br><input type="time" name="fin"></label>
 </div><p><button id="benr">Enregistrer les réglages</button></p></form>
-<p style="font-size:.85em;color:#667">Exemples : 60 s pour tester ; 900 s (15 min) ou 3600 s (1 h) en croisière.
+<p style="font-size:.85em;color:var(--muted)">Exemples : 60 s pour tester ; 900 s (15 min) ou 3600 s (1 h) en croisière.
 Les réglages s'appliquent à la prochaine image, sans changer le flux en direct.</p>
 </section>
 <section><h2>Séries</h2><p id="place"></p><table class="series" id="series"></table></section>

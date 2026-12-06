@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - "firmware/**"
+      - "themes/**"
+      - "tools/themes/**"
       - ".github/workflows/firmware.yml"
   pull_request:
     paths:
       - "firmware/**"
+      - "themes/**"
+      - "tools/themes/**"
       - ".github/workflows/firmware.yml"
   workflow_dispatch:
 
@@ -32,6 +36,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Thèmes à jour (contrastes, code généré)
+        run: |
+          python tools/themes/gen.py
+          git diff --exit-code firmware/common/BigFarmCore/src/bf_theme_data.h firmware/common/BigFarmCore/src/bf_theme_data.inc
       - uses: actions/cache@v4
         with:
           path: ~/.platformio

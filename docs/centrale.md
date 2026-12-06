@@ -43,6 +43,15 @@ La centrale lit l'état du timelapse toutes les 30 s (toutes les 3 s quand ce pa
 
 ![Timelapse sur la centrale](captures/central-timelapse.png)
 
+## Apparence (thèmes)
+
+Six thèmes : **Sobre**, **Tropical**, **Champêtre**, **Potager**, **Désert**, **Jardin japonais**. Chacun a ses couleurs (version claire et sombre pour les pages web, sombre pour l'écran) et un motif dans l'en-tête des pages.
+
+- Choix : écran Réglages → Apparence, ou page Réglages (`/wifi`) → Apparence. La centrale redémarre pour repeindre l'écran.
+- La centrale **impose son thème** aux modules qu'elle pilote (au démarrage et quand elle retrouve la caméra). Une caméra seule garde le sien, réglable sur sa page Réglages.
+
+![Thèmes sur l'écran](captures/themes-ecran.png)
+
 ## Luminosité de l'écran
 
 Le curseur va de 5 à 100 %, réparti entre un seuil (en dessous, l'écran est noir) et le maximum. Calibrage par la console série :

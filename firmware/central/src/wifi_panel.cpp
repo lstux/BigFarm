@@ -140,12 +140,12 @@ static void otherCb(lv_event_t *) {
   ui::openTextInput("Nom du réseau", "Réseau masqué ou absent de la liste", "", false, 32, ssidDone);
 }
 
-static lv_obj_t *button(lv_obj_t *parent, const char *text, lv_event_cb_t cb, lv_color_t color) {
+static lv_obj_t *button(lv_obj_t *parent, const char *text, lv_event_cb_t cb, bool main) {
   lv_obj_t *b = lv_btn_create(parent);
   lv_obj_set_height(b, 44);
-  lv_obj_set_style_bg_color(b, color, 0);
-  lv_obj_set_style_radius(b, 8, 0);
-  lv_obj_t *l = ui::makeLabel(b, text, &bf_font_18, ui::colorText());
+  lv_obj_set_style_bg_color(b, main ? ui::colorAccent() : ui::colorCard2(), 0);
+  lv_obj_set_style_radius(b, 10, 0);
+  lv_obj_t *l = ui::makeLabel(b, text, &bf_font_18, main ? ui::colorAccentText() : ui::colorText());
   lv_obj_center(l);
   lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, nullptr);
   return b;
@@ -164,7 +164,7 @@ void open() {
 
   lv_obj_t *t = ui::makeLabel(gPanel, LV_SYMBOL_WIFI "  Choisir un réseau", &bf_font_24, ui::colorText());
   lv_obj_align(t, LV_ALIGN_TOP_LEFT, 0, 4);
-  lv_obj_t *x = button(gPanel, LV_SYMBOL_CLOSE, closeCb, lv_color_hex(0x2A363D));
+  lv_obj_t *x = button(gPanel, LV_SYMBOL_CLOSE, closeCb, false);
   lv_obj_set_width(x, 48);
   lv_obj_align(x, LV_ALIGN_TOP_RIGHT, 0, 0);
 
@@ -183,10 +183,10 @@ void open() {
   lv_obj_set_flex_flow(gList, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_scroll_dir(gList, LV_DIR_VER);
 
-  lv_obj_t *refresh = button(gPanel, LV_SYMBOL_REFRESH " Actualiser", refreshCb, lv_color_hex(0x2A363D));
+  lv_obj_t *refresh = button(gPanel, LV_SYMBOL_REFRESH " Actualiser", refreshCb, false);
   lv_obj_set_width(refresh, 200);
   lv_obj_align(refresh, LV_ALIGN_BOTTOM_LEFT, 0, 0);
-  lv_obj_t *other = button(gPanel, LV_SYMBOL_EDIT " Autre réseau", otherCb, ui::colorAccent());
+  lv_obj_t *other = button(gPanel, LV_SYMBOL_EDIT " Autre réseau", otherCb, true);
   lv_obj_set_width(other, 220);
   lv_obj_align(other, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
 

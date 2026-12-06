@@ -309,6 +309,10 @@ static bool setBigFarmPassword(const char *pass) {
   return p.length() > 0 && bf::auth::set(p);  // otaLoop redémarre pour l'appliquer
 }
 static bool hasBigFarmPassword() { return bf::auth::hasPassword(); }
+static int themeCount() { return static_cast<int>(bf::theme::kThemeCount); }
+static const char *themeName(int i) { return bf::theme::kThemes[i].name; }
+static int themeCurrent() { return static_cast<int>(&bf::theme::current() - bf::theme::kThemes); }
+static void setTheme(int i) { bf::theme::set(bf::theme::kThemes[i].id); }
 
 static void otaStart() {
   camclient::setWanted(false);
@@ -373,6 +377,10 @@ void setup() {
     actions.rename = renameModule;
     actions.setPassword = setBigFarmPassword;
     actions.hasPassword = hasBigFarmPassword;
+    actions.themeCount = themeCount;
+    actions.themeName = themeName;
+    actions.themeCurrent = themeCurrent;
+    actions.setTheme = setTheme;
     ui::setActions(actions);
     wifipanel::setSaveHandler(saveWifi);
     ui::begin();
@@ -382,7 +390,21 @@ void setup() {
   Serial.println("Tapez « aide » pour la liste des commandes.");
 }
 
+// Changement de thème (écran ou page web) : redémarrage pour repeindre l'écran ;
+// au retour, la centrale impose le nouveau thème à la caméra.
+static void checkThemeChange() {
+  static uint32_t seen = 0;
+  static uint32_t restartAt = 0;
+  if (bf::theme::revision() != seen) {
+    seen = bf::theme::revision();
+    if (display::ready()) ui::showOverlay("Apparence", "Nouveau thème : redémarrage…", -1);
+    restartAt = millis() + 1500;
+  }
+  if (restartAt != 0 && static_cast<int32_t>(millis() - restartAt) >= 0) ESP.restart();
+}
+
 void loop() {
+  checkThemeChange();
   server.handleClient();
   wifi.loop();
   bf::otaLoop();

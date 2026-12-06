@@ -97,6 +97,7 @@ static String buildInfo() {
   j.add("identifiant", bf::moduleId());
   j.add("nom", bf::moduleLabel());
   j.add("firmware", bf::firmwareVersion());
+  j.add("theme", bf::theme::current().id);
   j.add("camera_prete", cam::ready());
   j.beginArray("capacites");
   j.add(nullptr, "flux");

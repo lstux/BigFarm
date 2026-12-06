@@ -3,9 +3,9 @@ name: Site (README, guides et flasher)
 on:
   push:
     branches: [main]
-    paths: ["README.md", "docs/**", "site.json", "firmware/**", "tools/build_site.sh", "tools/site/**", ".github/workflows/pages.yml"]
+    paths: ["README.md", "docs/**", "site.json", "firmware/**", "tools/build_site.sh", "tools/site/**", "themes/**", ".github/workflows/pages.yml"]
   pull_request:
-    paths: ["README.md", "docs/**", "site.json", "firmware/**", "tools/build_site.sh", "tools/site/**", ".github/workflows/pages.yml"]
+    paths: ["README.md", "docs/**", "site.json", "firmware/**", "tools/build_site.sh", "tools/site/**", "themes/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

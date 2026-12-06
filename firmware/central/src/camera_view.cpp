@@ -130,7 +130,12 @@ static void openResMenu(lv_event_t *) {
     const int id = camclient::resolutionId(i);
     lv_obj_t *b = lv_btn_create(gResMenu);
     lv_obj_set_size(b, 440, 40);
-    lv_obj_set_style_bg_color(b, id == current ? ui::colorAccent() : lv_color_hex(0x2A363D), 0);
+    if (id == current) {
+      lv_obj_set_style_bg_color(b, ui::colorAccent(), 0);
+      lv_obj_set_style_text_color(b, ui::colorAccentText(), 0);
+    } else {
+      ui::styleSecondary(b);
+    }
     lv_obj_set_style_radius(b, 8, 0);
     lv_obj_t *l = lv_label_create(b);
     lv_label_set_text(l, camclient::resolutionName(i).c_str());
@@ -140,7 +145,7 @@ static void openResMenu(lv_event_t *) {
   }
   lv_obj_t *c = lv_btn_create(gResMenu);
   lv_obj_set_size(c, 440, 40);
-  lv_obj_set_style_bg_color(c, lv_color_hex(0x444444), 0);
+  ui::styleSecondary(c);
   lv_obj_set_style_radius(c, 8, 0);
   lv_obj_t *cl = lv_label_create(c);
   lv_label_set_text(cl, "Annuler");
@@ -153,7 +158,8 @@ static lv_obj_t *smallButton(lv_obj_t *parent, const char *text, lv_event_cb_t c
   lv_obj_t *b = lv_btn_create(parent);
   lv_obj_set_height(b, 40);
   lv_obj_set_style_bg_color(b, ui::colorAccent(), 0);
-  lv_obj_set_style_radius(b, 8, 0);
+  lv_obj_set_style_text_color(b, ui::colorAccentText(), 0);
+  lv_obj_set_style_radius(b, 10, 0);
   lv_obj_t *l = lv_label_create(b);
   lv_label_set_text(l, text);
   lv_obj_set_style_text_font(l, &bf_font_18, 0);
@@ -191,10 +197,14 @@ static String durationText(uint32_t s) {
   return String(s / 3600) + " h" + (s % 3600 ? " " + String((s % 3600) / 60) + " min" : String());
 }
 
-static lv_obj_t *panelButton(lv_obj_t *parent, const char *text, lv_event_cb_t cb, lv_coord_t w, uint32_t color) {
+// Styles de bouton du panneau : principal (accent), secondaire, ou danger.
+enum { BTN_MAIN = 0, BTN_SECOND = 1, BTN_DANGER = 2 };
+
+static lv_obj_t *panelButton(lv_obj_t *parent, const char *text, lv_event_cb_t cb, lv_coord_t w, int kind) {
   lv_obj_t *b = smallButton(parent, text, cb, nullptr);
   lv_obj_set_width(b, w);
-  if (color) lv_obj_set_style_bg_color(b, lv_color_hex(color), 0);
+  if (kind != BTN_MAIN) ui::styleSecondary(b);
+  if (kind == BTN_DANGER) lv_obj_set_style_text_color(b, ui::colorError(), 0);
   return b;
 }
 
@@ -370,7 +380,7 @@ static void openTimelapseCb(lv_event_t *) {
 
   gTlPanel = lv_obj_create(lv_layer_top());
   lv_obj_set_size(gTlPanel, 480, 480);
-  lv_obj_set_style_bg_color(gTlPanel, lv_color_hex(0x12181B), 0);
+  lv_obj_set_style_bg_color(gTlPanel, ui::colorBg(), 0);
   lv_obj_set_style_bg_opa(gTlPanel, LV_OPA_COVER, 0);
   lv_obj_set_style_border_width(gTlPanel, 0, 0);
   lv_obj_set_style_radius(gTlPanel, 0, 0);
@@ -382,20 +392,20 @@ static void openTimelapseCb(lv_event_t *) {
   lv_obj_t *head = panelRow(gTlPanel);
   lv_obj_t *title = ui::makeLabel(head, LV_SYMBOL_LOOP "  Timelapse", &bf_font_24, ui::colorText());
   lv_obj_set_flex_grow(title, 1);
-  panelButton(head, LV_SYMBOL_CLOSE, closeTimelapseCb, 60, 0x444444);
+  panelButton(head, LV_SYMBOL_CLOSE, closeTimelapseCb, 60, BTN_SECOND);
 
   gTlState = ui::makeLabel(gTlPanel, "", &bf_font_14, ui::colorMuted());
   lv_label_set_long_mode(gTlState, LV_LABEL_LONG_WRAP);
   lv_obj_set_width(gTlState, 452);
 
   lv_obj_t *cmds = panelRow(gTlPanel);
-  gTlStart = panelButton(cmds, LV_SYMBOL_PLAY " Nouvelle série", tlCommandCb, 200, 0);
+  gTlStart = panelButton(cmds, LV_SYMBOL_PLAY " Nouvelle série", tlCommandCb, 200, BTN_MAIN);
   lv_obj_remove_event_cb(gTlStart, tlCommandCb);
   lv_obj_add_event_cb(gTlStart, tlCommandCb, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(camclient::TL_START)));
-  gTlResume = panelButton(cmds, LV_SYMBOL_REFRESH " Reprendre", tlCommandCb, 160, 0x2A363D);
+  gTlResume = panelButton(cmds, LV_SYMBOL_REFRESH " Reprendre", tlCommandCb, 160, BTN_SECOND);
   lv_obj_remove_event_cb(gTlResume, tlCommandCb);
   lv_obj_add_event_cb(gTlResume, tlCommandCb, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(camclient::TL_RESUME)));
-  gTlStop = panelButton(cmds, LV_SYMBOL_STOP " Arrêter", tlCommandCb, 160, 0x5A3A3A);
+  gTlStop = panelButton(cmds, LV_SYMBOL_STOP " Arrêter", tlCommandCb, 160, BTN_DANGER);
   lv_obj_remove_event_cb(gTlStop, tlCommandCb);
   lv_obj_add_event_cb(gTlStop, tlCommandCb, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(camclient::TL_STOP)));
   lv_obj_add_flag(gTlStop, LV_OBJ_FLAG_HIDDEN);
@@ -429,11 +439,11 @@ static void openTimelapseCb(lv_event_t *) {
 
   gTlRange = ui::makeLabel(gTlPanel, "", &bf_font_18, ui::colorMuted());
   lv_obj_t *r3 = panelRow(gTlPanel);
-  panelButton(r3, LV_SYMBOL_EDIT " Changer la plage", tlRangeCb, 230, 0x2A363D);
-  panelButton(r3, "Toute la journée", tlAllDayCb, 200, 0x2A363D);
+  panelButton(r3, LV_SYMBOL_EDIT " Changer la plage", tlRangeCb, 230, BTN_SECOND);
+  panelButton(r3, "Toute la journée", tlAllDayCb, 200, BTN_SECOND);
   tlUpdateRange();
 
-  panelButton(gTlPanel, LV_SYMBOL_SAVE " Enregistrer les réglages", tlSaveCb, 452, 0);
+  panelButton(gTlPanel, LV_SYMBOL_SAVE " Enregistrer les réglages", tlSaveCb, 452, BTN_MAIN);
   ui::makeLabel(gTlPanel, "Le timelapse a sa propre résolution : le flux en direct n'est pas modifié.", &bf_font_14,
                 ui::colorMuted());
   tlUpdate();
@@ -491,14 +501,14 @@ void buildPage(lv_obj_t *page) {
   lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *res = smallButton(row, "Rés.", openResMenu, &gResLabel);
-  lv_obj_set_style_bg_color(res, lv_color_hex(0x2A363D), 0);
+  ui::styleSecondary(res);
   lv_obj_set_width(res, 104);
   lv_obj_t *photo = smallButton(row, LV_SYMBOL_IMAGE " Photo", photoCb, nullptr);
   lv_obj_set_width(photo, 106);
   lv_obj_t *tl = smallButton(row, LV_SYMBOL_LOOP " Timelapse", openTimelapseCb, nullptr);
   lv_obj_set_width(tl, 140);
   lv_obj_t *pause = smallButton(row, LV_SYMBOL_PAUSE, pauseCb, &gPauseLabel);
-  lv_obj_set_style_bg_color(pause, lv_color_hex(0x2A363D), 0);
+  ui::styleSecondary(pause);
   lv_obj_set_width(pause, 82);
 }
 

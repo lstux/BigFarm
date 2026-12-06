@@ -4,6 +4,7 @@
 
 #include "bf_json.h"
 #include "bf_auth.h"
+#include "bf_theme.h"
 #include "bf_ota.h"
 #include "bf_system.h"
 #include "bf_time.h"

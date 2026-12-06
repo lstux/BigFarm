@@ -1,6 +1,7 @@
 // Simulateur PC : construit l'interface avec des données fictives et enregistre chaque page.
 #include <lvgl.h>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 #include "Arduino.h"
 #include "WiFi.h"
@@ -11,6 +12,15 @@ static uint32_t gMs = 0;
 uint32_t millis() { return gMs; }
 namespace bf { bool timeValid(){return true;} String moduleId(){return "bf-central-a1b2c3";} const char* firmwareVersion(){return "0.2.0";}
  String nowText(){return "2026-11-25 07:12:03";} String hostName(){return "bigfarm";} String humanBytes(uint64_t b){char x[32];snprintf(x,32,"%.1f Mo",b/1048576.0);return x;} }
+// Thème : choisi par le premier argument (identifiant), « sobre » sinon.
+namespace bf { namespace theme {
+#include "../../firmware/common/BigFarmCore/src/bf_theme_data.inc"
+static size_t gTheme = 0;
+const Data &current() { return kThemes[gTheme]; }
+uint32_t screen(Color c) { return kThemes[gTheme].dark[c]; }
+bool set(const String &) { return true; }
+uint32_t revision() { return 0; }
+} }
 // Caméra fictive : mire colorée 400x300, flux « en direct ».
 namespace camclient {
 static std::vector<uint16_t> pix(400 * 300);
@@ -81,6 +91,19 @@ int main(int argc,char**argv){
   static lv_disp_draw_buf_t db; static std::vector<lv_color_t> b1(480*40);
   lv_disp_draw_buf_init(&db,b1.data(),nullptr,480*40);
   static lv_disp_drv_t dd; lv_disp_drv_init(&dd); dd.hor_res=480; dd.ver_res=480; dd.flush_cb=flush; dd.draw_buf=&db; lv_disp_drv_register(&dd);
+  if (argc > 1) {  // un thème : quelques pages seulement, dans out/themes/
+    for (size_t i = 0; i < bf::theme::kThemeCount; i++) if (!strcmp(argv[1], bf::theme::kThemes[i].id)) bf::theme::gTheme = i;
+    ui::Actions a; a.themeCount = []() { return (int)bf::theme::kThemeCount; };
+    a.themeName = [](int i) { return bf::theme::kThemes[i].name; };
+    a.themeCurrent = []() { return (int)bf::theme::gTheme; };
+    ui::setActions(a);
+    ui::begin(); run(200);
+    const char *pages[] = {"accueil", "camera", "reglages"}; const ui::Page ids[] = {ui::PAGE_HOME, ui::PAGE_CAMERA, ui::PAGE_SETTINGS};
+    char n[96];
+    for (int i = 0; i < 3; i++) { ui::showPage(ids[i]); run(300); snprintf(n, 96, "out/themes/%s-%s.ppm", argv[1], pages[i]); dump(n); }
+    ui::showPage(ui::PAGE_CAMERA); camview::openTimelapse(); run(500); snprintf(n, 96, "out/themes/%s-timelapse.ppm", argv[1]); dump(n);
+    return 0;
+  }
   ui::showSplash("Connexion au Wi-Fi…"); run(100); dump("out/splash.ppm");
   ui::begin(); run(200);
   const char* names[]={"accueil","camera","mesures","commandes","modules","reglages"};

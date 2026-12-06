@@ -1,6 +1,7 @@
 #include "bf_web.h"
 
 #include "bf_auth.h"
+#include "bf_theme.h"
 
 #include <vector>
 
@@ -42,36 +43,60 @@ String htmlEscape(const String &s) {
   return out;
 }
 
+// Style commun ; les couleurs viennent du thème (variables CSS, voir bf_theme).
 static const char kStyle[] PROGMEM = R"CSS(
-body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f5;color:#1c2421}
-header{background:#1fbf8f;color:#fff;padding:12px 16px}
-header h1{margin:0;font-size:1.2em}
-nav a{color:#fff;margin-right:14px;font-size:.9em}
-main{padding:12px 16px;max-width:900px}
-section{background:#fff;border-radius:8px;padding:10px 14px;margin:0 0 12px;box-shadow:0 1px 2px #0002}
-h2{font-size:1em;margin:4px 0 8px;text-transform:capitalize}
-table{border-collapse:collapse;width:100%;font-size:.9em}
-th{text-align:left;font-weight:500;color:#556;padding:3px 8px 3px 0;width:40%;vertical-align:top}
-td{padding:3px 0;word-break:break-word}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:var(--bg);color:var(--text);line-height:1.45}
+a{color:var(--accent)}
+header{background:linear-gradient(120deg,var(--header1),var(--header2));color:#fff;padding:14px 16px 10px}
+header .haut{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:900px;margin:auto}
+header .marque{margin:0;font-size:.8em;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+header h1{margin:2px 0 0;font-size:1.35em;font-weight:650}
+header .motif{flex:0 0 auto;width:150px;height:60px;color:#fff;opacity:.92}
+header .motif svg{width:100%;height:100%;display:block}
+nav{display:flex;flex-wrap:wrap;gap:6px;max-width:900px;margin:10px auto 0}
+nav a{color:#fff;text-decoration:none;font-size:.88em;padding:5px 12px;border-radius:99px;background:#ffffff22;border:1px solid #ffffff33}
+nav a[aria-current=page]{background:#fff;color:var(--header2);font-weight:600}
+main{padding:14px 16px 28px;max-width:900px;margin:auto}
+section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin:0 0 14px;box-shadow:0 1px 3px #0000000d}
+h2{font-size:1.05em;margin:4px 0 10px;color:var(--text)}
+h2:first-letter{text-transform:uppercase}
+h3{font-size:1em}
+table{border-collapse:collapse;width:100%;font-size:.92em}
+th{text-align:left;font-weight:500;color:var(--muted);padding:4px 10px 4px 0;width:40%;vertical-align:top}
+td{padding:4px 0;word-break:break-word}
 td table th{width:auto}
-button,input{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #bbb}
-button{background:#1fbf8f;color:#fff;border:0;cursor:pointer}
-button.second{background:#888}
-label{display:block;margin:8px 0 4px}
-img{max-width:100%;border-radius:6px}
+button,input,select,textarea{font:inherit;padding:9px 13px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+button,a.bouton{background:var(--accent);color:var(--accent-text);border:0;cursor:pointer;font-weight:600;text-decoration:none;display:inline-block}
+button:hover,a.bouton:hover{filter:brightness(1.08)}
+button.second,a.bouton.second{background:var(--surface2);color:var(--text)}
+button.danger{background:var(--danger);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+label{display:block;margin:10px 0 4px;color:var(--muted);font-size:.92em}
+img{max-width:100%;border-radius:10px}
+.err{color:var(--danger)}
+.ok{color:var(--accent)}
+.alerte{border-left:4px solid var(--danger)}
+footer{max-width:900px;margin:auto;padding:0 16px 24px;color:var(--muted);font-size:.8em}
+[hidden]{display:none!important}
 )CSS";
 
 String pageHeader(const String &title) {
   String h;
-  h.reserve(2048);
+  h.reserve(4096);
   h += F("<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\">"
-         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>");
+         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+         "<meta name=\"color-scheme\" content=\"light dark\"><title>");
   h += htmlEscape(title);
   h += F("</title><style>");
+  h += theme::css();
   h += FPSTR(kStyle);
-  h += F("</style></head><body><header><h1>");
+  h += F("</style></head><body><header><div class=\"haut\"><div><p class=\"marque\">BigFarm</p><h1>");
   h += htmlEscape(title);
-  h += F("</h1><nav>");
+  h += F("</h1></div><div class=\"motif\">");
+  h += theme::current().motif;
+  h += F("</div></div><nav aria-label=\"Pages du module\">");
   if (gNav.empty()) h += F("<a href=\"/\">Diagnostic</a>");
   for (size_t i = 0; i < gNav.size(); i++) {
     h += "<a href=\"";
@@ -80,20 +105,24 @@ String pageHeader(const String &title) {
     h += gNav[i].label;
     h += "</a>";
   }
-  h += F("<a href=\"/wifi\">Wi-Fi</a><a href=\"/api/diag\">JSON</a></nav></header><main>");
+  h += F("<a href=\"/wifi\">Réglages</a></nav></header>"
+         "<script>document.querySelectorAll('nav a').forEach(function(a){if(a.getAttribute('href')==location.pathname)"
+         "a.setAttribute('aria-current','page');});</script><main>");
   if (!auth::hasPassword()) {
-    h += F("<section><p class=\"err\">Aucun mot de passe BigFarm : ce module est ouvert à tout le réseau. "
+    h += F("<section class=\"alerte\"><p class=\"err\">Aucun mot de passe BigFarm : ce module est ouvert à tout le réseau. "
            "<a href=\"/wifi#motdepasse\">En définir un</a> (le même sur tous les modules).</p></section>");
   }
   return h;
 }
 
 String pageFooter() {
-  String f(F("<p style=\"color:#889;font-size:.8em\">"));
+  String f(F("</main><footer>"));
   f += htmlEscape(moduleId());
   f += F(" · firmware ");
   f += htmlEscape(firmwareVersion());
-  f += F("</p></main></body></html>");
+  f += F(" · thème ");
+  f += theme::current().name;
+  f += F(" · <a href=\"/api/diag\">JSON</a></footer></body></html>");
   return f;
 }
 

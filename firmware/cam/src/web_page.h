@@ -13,8 +13,8 @@ static const char kCameraPageHtml[] PROGMEM = R"HTML(
 .grid label{margin:6px 0}
 .grid input[type=range]{width:100%;padding:0}
 .chk{display:flex;gap:8px;align-items:center}
-#msg{min-height:1.2em;color:#556}
-.err{color:#c0392b!important}
+#msg{min-height:1.2em;color:var(--muted)}
+.err{color:var(--danger)!important}
 </style>
 <section><h2>Direct</h2>
 <div class="live"><img id="flux" alt="Flux de la caméra"><span id="arret" hidden>Flux arrêté</span></div>

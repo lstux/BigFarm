@@ -105,6 +105,21 @@ static void authorize(HTTPClient &http) {
 static const char kAuthRefused[] = "mot de passe refusé par la caméra : mettre le même mot de passe BigFarm "
                                    "sur la centrale (Réglages) et sur la caméra";
 
+// La centrale impose son thème aux modules qu'elle pilote.
+static void pushTheme(const String &host, const String &moduleTheme) {
+  const char *mine = bf::theme::current().id;
+  if (moduleTheme == mine) return;
+  HTTPClient http;
+  http.setConnectTimeout(3000);
+  http.setTimeout(5000);
+  if (!http.begin("http://" + host + "/api/theme")) return;
+  authorize(http);
+  http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+  const int code = http.POST(String("theme=") + mine);
+  http.end();
+  Serial.printf("[camera] thème « %s » envoyé à la caméra : %s\n", mine, code == 200 ? "OK" : String(code).c_str());
+}
+
 static bool fetchInfo(const String &host, String &id, String &fw, int &code) {
   HTTPClient http;
   http.setConnectTimeout(3000);
@@ -120,6 +135,7 @@ static bool fetchInfo(const String &host, String &id, String &fw, int &code) {
       id = jsonField(body, "identifiant");
       fw = jsonField(body, "firmware");
       ok = true;
+      pushTheme(host, jsonField(body, "theme"));
     }
   }
   http.end();

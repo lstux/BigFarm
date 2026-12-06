@@ -1,6 +1,7 @@
 #include "bf_wifi.h"
 
 #include "bf_auth.h"
+#include "bf_theme.h"
 
 #include <ESPmDNS.h>
 #include <Preferences.h>
@@ -22,6 +23,7 @@ void WifiSetup::begin(WebServer &server, const String &moduleId) {
   server_ = &server;
   id_ = moduleId;
   auth::protect(server);  // avant toute route : le contrôle du mot de passe passe en premier
+  theme::registerRoutes(server);
   // "bf-cam-a1b2c3" -> "BigFarm-cam-a1b2c3"
   apSsid_ = String("BigFarm-") + (id_.startsWith("bf-") ? id_.substring(3) : id_);
 
@@ -193,11 +195,12 @@ void WifiSetup::handlePage() {
   }
   Serial.printf("[wifi] scan : %d réseau(x)\n", n);
 
-  String page = pageHeader("Wi-Fi — " + id_);
+  String page = pageHeader("Réglages");
   page += F("<style>.reseaux{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}"
-            ".reseaux button{display:flex;justify-content:space-between;background:#eef3f1;color:#1c2421;"
-            "border:1px solid #cdd8d4;text-align:left}.reseaux button.choisi{border-color:#1fbf8f;background:#dff6ee}"
-            ".sig{color:#1fbf8f;letter-spacing:-1px;white-space:nowrap;margin-left:12px}</style>");
+            ".reseaux button{display:flex;justify-content:space-between;background:var(--surface2);color:var(--text);"
+            "border:1px solid var(--border);text-align:left;font-weight:500}"
+            ".reseaux button.choisi{border-color:var(--accent);outline:2px solid var(--accent)}"
+            ".sig{color:var(--accent);letter-spacing:-1px;white-space:nowrap;margin-left:12px}</style>");
   page += F("<section><h2>État</h2><p>");
   if (connected()) {
     page += "Connecté à « " + htmlEscape(WiFi.SSID()) + " », adresse " + WiFi.localIP().toString() + ".";
@@ -251,6 +254,7 @@ void WifiSetup::handlePage() {
   page += htmlEscape(host_);
   page += F("\"><p><button type=\"submit\">Renommer et redémarrer</button></p></form></section>");
   page += passwordSection();
+  page += theme::settingsSection();
   page += F("<section><h2>Oublier le réseau</h2>"
             "<form method=\"post\" action=\"/wifi/oublier\" "
             "onsubmit=\"return confirm('Oublier le réseau et redémarrer en point d\\'accès ?')\">"

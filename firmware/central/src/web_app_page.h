@@ -7,14 +7,14 @@
 // Seul le flux en direct est lu directement sur la caméra (adresse et clé données par /cam/api/flux).
 static const char kAppPageHtml[] PROGMEM = R"HTML(
 <style>
-select{font:inherit;padding:8px;border-radius:6px;border:1px solid #bbb;max-width:100%}
+select{max-width:100%}
 .ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
-.msg{color:#1a7f5f;min-height:1.2em}.msg.err{color:#b3261e}
+.msg{color:var(--accent);min-height:1.2em}.msg.err{color:var(--danger)}
 #vue img,#lecteur img,#photoVue img{display:block;width:100%;background:#000;min-height:120px}
-.liste td{padding:6px 8px 6px 0;border-top:1px solid #eee;vertical-align:middle}
+.liste td{padding:8px 8px 8px 0;border-top:1px solid var(--border);vertical-align:middle}
 .liste button,.liste a.bouton{font-size:.85em;padding:5px 9px;margin:2px 4px 2px 0}
-a.bouton{display:inline-block;background:#1fbf8f;color:#fff;border-radius:6px;padding:8px 12px;text-decoration:none}
-.petit{color:#667;font-size:.85em}
+a.bouton{border-radius:10px;padding:9px 13px}
+.petit{color:var(--muted);font-size:.85em}
 form.reglages{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 12px}
 form.reglages label{margin:6px 0 2px}form.reglages input,form.reglages select{width:100%;box-sizing:border-box}
 </style>

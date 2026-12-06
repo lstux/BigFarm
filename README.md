@@ -52,6 +52,10 @@ site.json     titre, dépôt et menu du site
 
 Le premier brouillon (squelette + scan I2C) est conservé dans la branche `archive/first-draft`.
 
+## Thèmes
+
+Les couleurs et motifs des thèmes sont définis une seule fois dans `themes/` (`themes.json` et un SVG par thème) et servent aux modules (pages web, écran de la centrale) comme au site. Pour en ajouter un : une entrée dans `themes.json`, un motif `themes/motifs/<id>.svg`, puis `python3 tools/themes/gen.py`, qui vérifie les contrastes et régénère le code des modules.
+
 ## Ce site
 
 Le site GitHub Pages est généré à chaque changement sur `main` : ce README devient l'accueil, chaque fichier de `docs/` une page. Pour le régénérer en local : `pip install markdown`, puis `python3 tools/site/build.py`. Pour réutiliser le format dans un autre dépôt : copier `tools/site/` et `site.json`, puis adapter le menu.

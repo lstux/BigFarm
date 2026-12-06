@@ -227,9 +227,9 @@ static const char kGalleryHtml[] PROGMEM = R"HTML(
 <style>
 [hidden]{display:none!important}
 .galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.galerie figure{margin:0;background:#fff;border-radius:6px;padding:6px;box-shadow:0 1px 2px #0002}
-.galerie img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#ddd}
-.galerie figcaption{font-size:.78em;color:#556;margin-top:4px}
+.galerie figure{margin:0;background:var(--surface2);border-radius:10px;padding:6px}
+.galerie img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--border)}
+.galerie figcaption{font-size:.78em;color:var(--muted);margin-top:4px}
 .galerie a,.galerie button{font-size:.8em;padding:4px 8px;margin-right:4px}
 </style>
 <section><h2>Photos sur la microSD</h2>
