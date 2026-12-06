@@ -18,7 +18,11 @@ void addNavLink(const char *href, const char *label) {
   NavLink l;
   l.href = href;
   l.label = label;
-  gNav.push_back(l);
+  if (strcmp(href, "/") == 0) {
+    gNav.insert(gNav.begin(), l);  // la page d'accueil en premier
+  } else {
+    gNav.push_back(l);
+  }
 }
 
 String htmlEscape(const String &s) {

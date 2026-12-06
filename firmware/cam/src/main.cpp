@@ -221,6 +221,16 @@ static void setupWeb() {
   server.on("/api/camera", HTTP_GET, []() { sendJson(200, buildCameraJson(nullptr)); });
   server.on("/api/camera", HTTP_POST, handleCameraPost);
   server.on("/capture", HTTP_GET, handleCapture);
+  // Adresse du flux avec sa clé, pour une page servie ailleurs (la centrale) : le navigateur lit
+  // le flux directement sur la caméra, sans repasser par la centrale.
+  server.on("/api/flux", HTTP_GET, []() {
+    bf::JsonWriter j;
+    j.beginObject();
+    j.add("url", "http://" + localIp() + ":" + String(stream::kPort) + "/stream" +
+                     (bf::auth::hasPassword() ? "?cle=" + bf::auth::streamKey() : String()));
+    j.endObject();
+    sendJson(200, j.str());
+  });
   photos::registerRoutes(server);
   timelapse::registerRoutes(server);
   server.begin();

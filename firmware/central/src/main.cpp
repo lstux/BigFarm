@@ -18,6 +18,7 @@
 
 #include "board_guition_4848s040.h"
 #include "camera_client.h"
+#include "web_app.h"
 #include "camera_view.h"
 #include "display.h"
 #include "ui.h"
@@ -187,12 +188,15 @@ static void handleCameraHost() {
     return;
   }
   camclient::setManualHost(host);
-  server.sendHeader("Location", "/", true);
+  server.sendHeader("Location", "/diag", true);
   server.send(303, "text/plain", "");
 }
 
 static void setupWeb() {
-  server.on("/", HTTP_GET, []() { bf::sendDiagPage(server, kCameraFormHtml); });
+  bf::addNavLink("/", "Accueil");
+  bf::addNavLink("/diag", "Diagnostic");
+  server.on("/diag", HTTP_GET, []() { bf::sendDiagPage(server, kCameraFormHtml); });
+  webapp::begin(server);
   server.on("/camera", HTTP_POST, handleCameraHost);
   server.on("/api/diag", HTTP_GET, []() {
     server.sendHeader("Cache-Control", "no-store");
