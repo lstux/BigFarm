@@ -1,6 +1,6 @@
 # Module caméra
 
-ESP32-CAM HW-297. Une fois connectée au Wi-Fi, elle est joignable sur `http://<nom>.local/` (voir [Réseau et mises à jour](reseau-et-maj.md)).
+ESP32-CAM HW-297. Une fois connectée au Wi-Fi, elle est joignable sur `http://<nom>.local/` (voir [Réseau et mises à jour](reseau-et-maj.md)). Toutes ses pages, son API et son flux demandent le mot de passe BigFarm une fois qu'il est défini.
 
 ## Page Caméra (`/`)
 
@@ -28,4 +28,4 @@ Une image toutes les N secondes (10 s à 24 h) dans `/timelapse/<série>/` sur l
 - `/api/photo` (POST) prend une photo et l'enregistre ; `/api/photos` liste ; `/photo?nom=…` envoie un fichier.
 - `/api/info` : identité et adresses du module, utilisées par la centrale. Le module s'annonce en mDNS (service `_bigfarm._tcp`, champ `type=cam`).
 - `/diag` : diagnostic lisible ; `/api/diag` : le même en JSON.
-- Console série (taper `aide`) : `info`, `wifi`, `nom`, `oublier`, `mesure`, `sd`, `photo`, `heure`, `redemarrer`.
+- Console série (taper `aide`) : `info`, `wifi`, `nom`, `motdepasse`, `oublier`, `mesure`, `sd`, `photo`, `heure`, `redemarrer`.

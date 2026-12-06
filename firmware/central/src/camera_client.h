@@ -77,6 +77,36 @@ int currentResolutionId();         // -1 si inconnue
 // Demande à la caméra de changer de résolution (asynchrone).
 void setResolution(int id);
 
+// Timelapse de la caméra : état lu sur /api/timelapse, toutes les 30 s (3 s quand un écran le suit).
+struct Timelapse {
+  bool known = false;      // au moins une lecture réussie
+  uint32_t readMs = 0;     // millis() de la dernière lecture
+  bool active = false;
+  String state;            // « en cours », « hors plage horaire », « arrêté »…
+  String series;           // série en cours ou dernière série
+  uint32_t images = 0;
+  String lastTime;         // heure de la dernière image
+  String lastSize;
+  int32_t nextInS = -1;    // au moment de la lecture ; -1 si inconnu
+  uint32_t errors = 0;
+  String lastError;
+  String freeSpace;
+  // Réglages
+  uint32_t intervalS = 0;
+  String start, end;       // « HH:MM », vides = toute la journée
+  int resolution = -1;
+};
+Timelapse timelapse();
+// Lecture rapprochée (3 s) tant qu'un écran affiche le timelapse.
+void watchTimelapse(bool fast);
+
+enum TimelapseCommand { TL_START = 0, TL_STOP, TL_RESUME };
+// Commandes et réglages (asynchrones) ; résultat dans timelapseResult().
+void timelapseCommand(TimelapseCommand command);
+void timelapseConfigure(uint32_t intervalS, const String &start, const String &end, int resolution);
+// Résultat de la dernière commande (« » si aucune ou en cours ; « OK » si réussie).
+String timelapseResult();
+
 void addStatus(bf::JsonWriter &json);
 
 // Taille maximale d'une image affichée (le décodeur réduit 1/2, 1/4 ou 1/8 au besoin).

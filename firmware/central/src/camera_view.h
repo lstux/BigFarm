@@ -13,4 +13,8 @@ void buildModuleCard(lv_obj_t *list);
 // affiche les nouvelles images, met à jour les textes.
 void loop();
 
+// Panneau Timelapse de la caméra (état, commandes, réglages).
+void openTimelapse();
+void closeTimelapse();
+
 }  // namespace camview

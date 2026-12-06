@@ -32,6 +32,16 @@ static int gResCurrent = -1;
 static volatile int gResRequested = -1;
 static volatile bool gResStale = true;
 
+// Timelapse de la caméra.
+static Timelapse gTl;
+static volatile bool gTlFast = false;
+static volatile bool gTlStale = true;
+static uint32_t gTlLastPoll = 0;
+static volatile int gTlCommand = -1;
+static volatile bool gTlConfigRequested = false;
+static String gTlConfigBody;
+static String gTlResult;
+
 // Tampons d'image (PSRAM) : un affiché, un en attente, un en cours d'écriture.
 static uint16_t *gBuf[kBuffers] = {nullptr};
 static uint16_t gBufW[kBuffers] = {0};
@@ -114,6 +124,141 @@ static bool fetchInfo(const String &host, String &id, String &fw, int &code) {
   }
   http.end();
   return ok;
+}
+
+// Lecture minimale d'un nombre ou d'un booléen "clé":valeur.
+static long jsonNumber(const String &json, const char *key, long fallback) {
+  const String k = String("\"") + key + "\":";
+  const int a = json.indexOf(k);
+  if (a < 0) return fallback;
+  const char c = json[a + k.length()];
+  if (c != '-' && (c < '0' || c > '9')) return fallback;
+  return json.substring(a + k.length()).toInt();
+}
+
+static bool jsonBool(const String &json, const char *key) {
+  return json.indexOf(String("\"") + key + "\":true") >= 0;
+}
+
+static void parseTimelapse(const String &body) {
+  Timelapse t;
+  t.known = true;
+  t.readMs = millis();
+  t.active = jsonBool(body, "actif");
+  t.state = jsonField(body, "etat");
+  t.series = jsonField(body, "serie");
+  t.images = static_cast<uint32_t>(jsonNumber(body, "images", 0));
+  t.lastTime = jsonField(body, "derniere_heure");
+  t.lastSize = jsonField(body, "derniere_taille");
+  t.nextInS = jsonNumber(body, "prochaine_dans_s", -1);
+  t.errors = static_cast<uint32_t>(jsonNumber(body, "erreurs", 0));
+  t.lastError = jsonField(body, "derniere_erreur");
+  t.freeSpace = jsonField(body, "espace_libre");
+  t.intervalS = static_cast<uint32_t>(jsonNumber(body, "intervalle_s", 0));
+  t.start = jsonField(body, "debut");
+  t.end = jsonField(body, "fin");
+  t.resolution = static_cast<int>(jsonNumber(body, "resolution", -1));
+  Lock l;
+  gTl = t;
+}
+
+// GET ou POST sur l'API timelapse ; met l'état à jour avec la réponse. Renvoie le code HTTP.
+static int timelapseRequest(const String &host, const char *path, const String *postBody, String &error) {
+  HTTPClient http;
+  http.setConnectTimeout(3000);
+  http.setTimeout(8000);
+  if (!http.begin("http://" + host + path)) {
+    error = "adresse invalide";
+    return -1;
+  }
+  authorize(http);
+  int code;
+  if (postBody != nullptr) {
+    http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+    code = http.POST(*postBody);
+  } else {
+    code = http.GET();
+  }
+  const String body = code > 0 ? http.getString() : String();
+  http.end();
+  if (code > 0 && body.indexOf("\"reglages\"") >= 0) parseTimelapse(body);
+  if (code == 200) return code;
+  if (code == 401) {
+    error = "mot de passe BigFarm refusé par la caméra";
+  } else if (code > 0) {
+    const String e = jsonField(body, "erreur");
+    error = e.length() ? e : "code " + String(code);
+  } else {
+    error = "caméra injoignable";
+  }
+  return code;
+}
+
+// Commandes, réglages et lecture périodique du timelapse (tâche de la caméra).
+static void serviceTimelapse(const String &host) {
+  String error;
+  const int cmd = gTlCommand;
+  if (cmd >= 0) {
+    gTlCommand = -1;
+    static const char *const kPaths[] = {"/api/timelapse/demarrer", "/api/timelapse/arreter",
+                                         "/api/timelapse/reprendre"};
+    const String empty;
+    const int code = timelapseRequest(host, kPaths[cmd], &empty, error);
+    Lock l;
+    gTlResult = code == 200 ? String("OK") : "Échec : " + error;
+    gTlLastPoll = millis();
+    return;
+  }
+  if (gTlConfigRequested) {
+    String body;
+    {
+      Lock l;
+      body = gTlConfigBody;
+      gTlConfigRequested = false;
+    }
+    const int code = timelapseRequest(host, "/api/timelapse", &body, error);
+    Lock l;
+    gTlResult = code == 200 ? String("OK") : "Échec : " + error;
+    gTlLastPoll = millis();
+    return;
+  }
+  const uint32_t period = gTlFast ? 3000 : 30000;
+  if (gTlStale || millis() - gTlLastPoll >= period) {
+    gTlStale = false;
+    gTlLastPoll = millis();
+    timelapseRequest(host, "/api/timelapse", nullptr, error);
+  }
+}
+
+Timelapse timelapse() {
+  Lock l;
+  return gTl;
+}
+
+void watchTimelapse(bool fast) {
+  if (fast && !gTlFast) gTlStale = true;
+  gTlFast = fast;
+}
+
+void timelapseCommand(TimelapseCommand command) {
+  {
+    Lock l;
+    gTlResult = "";
+  }
+  gTlCommand = static_cast<int>(command);
+}
+
+void timelapseConfigure(uint32_t intervalS, const String &start, const String &end, int resolution) {
+  Lock l;
+  gTlResult = "";
+  gTlConfigBody = "intervalle_s=" + String(intervalS) + "&debut=" + start + "&fin=" + end;
+  if (resolution >= 0) gTlConfigBody += "&resolution=" + String(resolution);
+  gTlConfigRequested = true;
+}
+
+String timelapseResult() {
+  Lock l;
+  return gTlResult;
 }
 
 // Lit /api/camera : liste des résolutions et réglage courant.
@@ -433,6 +578,9 @@ static void streamSession(const String &host) {
   while (gWanted && c.connected()) {
     if (gPhotoRequested) doPhoto(host);
     if (gResRequested >= 0) doSetResolution(host);
+    if (gTlCommand >= 0 || gTlConfigRequested || millis() - gTlLastPoll >= (gTlFast ? 3000u : 30000u)) {
+      serviceTimelapse(host);
+    }
 
     // En-têtes de la partie suivante : on cherche Content-Length puis la ligne vide.
     size_t len = 0;
@@ -524,6 +672,7 @@ static void task(void *) {
     }
     if (gPhotoRequested) doPhoto(host);
     if (gResRequested >= 0) doSetResolution(host);
+    serviceTimelapse(host);
     if (!gWanted) {
       if (state != STATE_IDLE) setState(STATE_IDLE, "");
       delay(100);

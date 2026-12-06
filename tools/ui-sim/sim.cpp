@@ -51,6 +51,15 @@ int currentResolutionId() { return 9; }
 void setResolution(int) {}
 void requestPhoto() {}
 String photoResult() { return ""; }
+Timelapse timelapse() {
+  Timelapse t; t.known = true; t.readMs = millis() - 4000; t.active = true; t.state = "en cours"; t.series = "20261206-221000";
+  t.images = 152; t.lastTime = "23:14:05"; t.lastSize = "48 Ko"; t.nextInS = 25; t.freeSpace = "12,3 Go";
+  t.intervalS = 60; t.start = "07:00"; t.end = "21:00"; t.resolution = 9; return t;
+}
+void watchTimelapse(bool) {}
+void timelapseCommand(TimelapseCommand) {}
+void timelapseConfigure(uint32_t, const String &, const String &, int) {}
+String timelapseResult() { return ""; }
 void addStatus(bf::JsonWriter &) {}
 }  // namespace camclient
 #include "camera_view.h"
@@ -76,6 +85,7 @@ int main(int argc,char**argv){
   ui::begin(); run(200);
   const char* names[]={"accueil","camera","mesures","commandes","modules","reglages"};
   for(int i=0;i<6;i++){ ui::showPage((ui::Page)i); run(300); char n[64]; snprintf(n,64,"out/%d_%s.ppm",i,names[i]); dump(n);} 
+  ui::showPage(ui::PAGE_CAMERA); camview::openTimelapse(); run(600); dump("out/timelapse.ppm"); camview::closeTimelapse(); run(100);
   camclient::live=false; ui::showPage(ui::PAGE_CAMERA); run(1200); dump("out/camera_introuvable.ppm");
   ui::showPage(ui::PAGE_SETTINGS); wifipanel::open(); run(800); dump("out/wifi_liste.ppm"); wifipanel::close();
   ui::openTextInput("Mot de passe", "Réseau « Bbox-1234ABCD »", "", true, 63, noText); run(300); dump("out/clavier.ppm"); ui::closeTextInput();
