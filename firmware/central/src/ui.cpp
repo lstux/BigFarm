@@ -8,13 +8,23 @@
 
 namespace ui {
 
-lv_color_t colorBg() { return lv_color_hex(0x10161A); }
-lv_color_t colorCard() { return lv_color_hex(0x1C252B); }
-lv_color_t colorAccent() { return lv_color_hex(0x1FBF8F); }
+static lv_color_t themed(bf::theme::Color c) { return lv_color_hex(bf::theme::screen(c)); }
+lv_color_t colorBg() { return themed(bf::theme::C_BG); }
+lv_color_t colorBar() { return themed(bf::theme::C_HEADER1); }
+lv_color_t colorCard() { return themed(bf::theme::C_SURFACE); }
+lv_color_t colorCard2() { return themed(bf::theme::C_SURFACE2); }
+lv_color_t colorAccent() { return themed(bf::theme::C_ACCENT); }
+lv_color_t colorAccentText() { return themed(bf::theme::C_ACCENTTEXT); }
+lv_color_t colorAccent2() { return themed(bf::theme::C_ACCENT2); }
 lv_color_t colorWarning() { return lv_color_hex(0xF0A500); }
-lv_color_t colorError() { return lv_color_hex(0xE74C3C); }
-lv_color_t colorText() { return lv_color_hex(0xE8EEEC); }
-lv_color_t colorMuted() { return lv_color_hex(0x8A9A96); }
+lv_color_t colorError() { return themed(bf::theme::C_DANGER); }
+lv_color_t colorText() { return themed(bf::theme::C_TEXT); }
+lv_color_t colorMuted() { return themed(bf::theme::C_MUTED); }
+
+void styleSecondary(lv_obj_t *button) {
+  lv_obj_set_style_bg_color(button, colorCard2(), 0);
+  lv_obj_set_style_text_color(button, colorText(), 0);
+}
 
 static const lv_coord_t kTopH = 44;
 static const lv_coord_t kNavH = 64;
@@ -97,7 +107,8 @@ static lv_obj_t *makeColumn(lv_obj_t *card) {
 static lv_obj_t *makeButton(lv_obj_t *parent, const char *text, lv_event_cb_t cb, void *userData) {
   lv_obj_t *b = lv_btn_create(parent);
   lv_obj_set_style_bg_color(b, colorAccent(), 0);
-  lv_obj_set_style_radius(b, 8, 0);
+  lv_obj_set_style_text_color(b, colorAccentText(), 0);
+  lv_obj_set_style_radius(b, 10, 0);
   lv_obj_t *l = lv_label_create(b);
   lv_label_set_text(l, text);
   lv_obj_set_style_text_font(l, &bf_font_18, 0);
@@ -161,8 +172,11 @@ static void buildTopBar(lv_obj_t *scr) {
   lv_obj_t *bar = lv_obj_create(scr);
   lv_obj_set_size(bar, kW, kTopH);
   lv_obj_align(bar, LV_ALIGN_TOP_MID, 0, 0);
-  lv_obj_set_style_bg_color(bar, lv_color_hex(0x0B1013), 0);
-  lv_obj_set_style_border_width(bar, 0, 0);
+  lv_obj_set_style_bg_color(bar, colorBar(), 0);
+  // Liseré de la couleur du thème sous la barre.
+  lv_obj_set_style_border_side(bar, LV_BORDER_SIDE_BOTTOM, 0);
+  lv_obj_set_style_border_color(bar, colorAccent2(), 0);
+  lv_obj_set_style_border_width(bar, 3, 0);
   lv_obj_set_style_radius(bar, 0, 0);
   lv_obj_set_style_pad_hor(bar, 14, 0);
   lv_obj_set_style_pad_ver(bar, 0, 0);
@@ -188,7 +202,7 @@ static void buildNavBar(lv_obj_t *scr) {
   lv_obj_t *bar = lv_obj_create(scr);
   lv_obj_set_size(bar, kW, kNavH);
   lv_obj_align(bar, LV_ALIGN_BOTTOM_MID, 0, 0);
-  lv_obj_set_style_bg_color(bar, lv_color_hex(0x0B1013), 0);
+  lv_obj_set_style_bg_color(bar, colorBar(), 0);
   lv_obj_set_style_border_width(bar, 0, 0);
   lv_obj_set_style_radius(bar, 0, 0);
   lv_obj_set_style_pad_all(bar, 0, 0);
@@ -365,6 +379,36 @@ static void renameDone(const char *text) {
   }
 }
 
+// Mot de passe BigFarm : saisie puis confirmation.
+static String gPassFirst;
+
+static void passConfirmDone(const char *text) {
+  const String first = gPassFirst;
+  gPassFirst = "";
+  if (first != text) {
+    showMessage("Mot de passe BigFarm", "Les deux saisies sont différentes : rien n'a changé.");
+    return;
+  }
+  if (gActions.setPassword == nullptr || !gActions.setPassword(text)) {
+    showMessage("Mot de passe BigFarm", "Mot de passe invalide : 8 à 63 caractères, sans accents.");
+    return;
+  }
+  showOverlay("Mot de passe BigFarm", "Enregistré. Mettre le même sur chaque module.\nRedémarrage…", -1);
+}
+
+static void passFirstDone(const char *text) {
+  gPassFirst = text;
+  openTextInput("Confirmer le mot de passe", "Saisir à nouveau le mot de passe BigFarm", "", true, 63,
+                passConfirmDone);
+}
+
+static void passwordCb(lv_event_t *) {
+  openTextInput("Mot de passe BigFarm",
+                "Le même sur tous les modules : il protège leurs pages, et la centrale s'en sert pour les piloter. "
+                "8 caractères au moins.",
+                "", true, 63, passFirstDone);
+}
+
 static void renameCb(lv_event_t *) {
   openTextInput("Nom sur le réseau", "Joignable ensuite sur http://<nom>.local/ (vide = nom par défaut)",
                 bf::hostName().c_str(), false, 32, renameDone);
@@ -407,6 +451,57 @@ static void rebootCb(lv_event_t *) {
   lv_obj_add_event_cb(gRebootBox, rebootAnswerCb, LV_EVENT_VALUE_CHANGED, nullptr);
 }
 
+// Thème : liste plein écran ; le choix enregistre le thème puis la centrale redémarre.
+static lv_obj_t *gThemeLabel = nullptr;
+static lv_obj_t *gThemeMenu = nullptr;
+
+static void updateThemeLabel() {
+  if (gThemeLabel == nullptr || gActions.themeName == nullptr || gActions.themeCurrent == nullptr) return;
+  String t = String("Thème : ") + gActions.themeName(gActions.themeCurrent()) +
+             "\nAussi sur les pages web, et imposé aux modules pilotés par la centrale.";
+  lv_label_set_text(gThemeLabel, t.c_str());
+}
+
+static void themeCloseCb(lv_event_t *) {
+  if (gThemeMenu != nullptr) lv_obj_del(gThemeMenu);
+  gThemeMenu = nullptr;
+}
+
+static void themePickCb(lv_event_t *e) {
+  const int i = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
+  themeCloseCb(nullptr);
+  if (gActions.themeCurrent && i == gActions.themeCurrent()) return;
+  if (gActions.setTheme == nullptr) return;
+  showOverlay("Apparence", "Nouveau thème enregistré.\nRedémarrage…", -1);
+  gActions.setTheme(i);
+}
+
+static void themeMenuCb(lv_event_t *) {
+  if (gThemeMenu != nullptr || gActions.themeCount == nullptr) return;
+  gThemeMenu = lv_obj_create(lv_layer_top());
+  lv_obj_set_size(gThemeMenu, kW, 480);
+  lv_obj_set_style_bg_color(gThemeMenu, colorBg(), 0);
+  lv_obj_set_style_border_width(gThemeMenu, 0, 0);
+  lv_obj_set_style_radius(gThemeMenu, 0, 0);
+  lv_obj_set_style_pad_all(gThemeMenu, 12, 0);
+  lv_obj_set_style_pad_row(gThemeMenu, 8, 0);
+  lv_obj_set_flex_flow(gThemeMenu, LV_FLEX_FLOW_COLUMN);
+  makeLabel(gThemeMenu, LV_SYMBOL_IMAGE "  Thème", &bf_font_24, colorText());
+  const int n = gActions.themeCount();
+  const int cur = gActions.themeCurrent ? gActions.themeCurrent() : -1;
+  for (int i = 0; i < n; i++) {
+    String label = (i == cur ? String(LV_SYMBOL_OK "  ") : String("     ")) + gActions.themeName(i);
+    lv_obj_t *b = makeButton(gThemeMenu, label.c_str(), themePickCb, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
+    lv_obj_set_size(b, kW - 24, 44);
+    if (i != cur) styleSecondary(b);
+    lv_obj_t *l = lv_obj_get_child(b, 0);
+    lv_obj_align(l, LV_ALIGN_LEFT_MID, 8, 0);
+  }
+  lv_obj_t *c = makeButton(gThemeMenu, "Annuler", themeCloseCb, nullptr);
+  lv_obj_set_size(c, kW - 24, 44);
+  styleSecondary(c);
+}
+
 static void buildSettings(lv_obj_t *p) {
   pageTitle(p, "RÉGLAGES");
 
@@ -414,6 +509,7 @@ static void buildSettings(lv_obj_t *p) {
   makeLabel(wifi, LV_SYMBOL_WIFI "  Wi-Fi", &bf_font_18, colorText());
   gSetWifi = makeWrapLabel(wifi, "", &bf_font_14, colorMuted(), kW - 48);
   makeButton(wifi, LV_SYMBOL_WIFI " Changer de réseau", wifiPanelCb, nullptr);
+  makeButton(wifi, LV_SYMBOL_EDIT " Mot de passe BigFarm", passwordCb, nullptr);
 
   lv_obj_t *scr = makeColumn(makeCard(p, kW - 24, LV_SIZE_CONTENT));
   makeLabel(scr, LV_SYMBOL_IMAGE "  Écran", &bf_font_18, colorText());
@@ -439,18 +535,26 @@ static void buildSettings(lv_obj_t *p) {
   for (int i = 0; i < 4; i++) {
     lv_obj_t *b = makeButton(row, kRot[i], rotationCb, reinterpret_cast<void *>(static_cast<intptr_t>(kDeg[i])));
     lv_obj_set_width(b, 92);
-    lv_obj_set_style_bg_color(b, lv_color_hex(0x2A363D), 0);
+    styleSecondary(b);
     lv_obj_set_style_bg_color(b, colorAccent(), LV_STATE_CHECKED);
+    lv_obj_set_style_text_color(b, colorAccentText(), LV_STATE_CHECKED);
     gRotBtns[i] = b;
   }
   updateRotationButtons();
+
+  lv_obj_t *look = makeColumn(makeCard(p, kW - 24, LV_SIZE_CONTENT));
+  makeLabel(look, LV_SYMBOL_IMAGE "  Apparence", &bf_font_18, colorText());
+  gThemeLabel = makeWrapLabel(look, "", &bf_font_14, colorMuted(), kW - 48);
+  makeButton(look, LV_SYMBOL_EDIT " Changer de thème", themeMenuCb, nullptr);
+  updateThemeLabel();
 
   lv_obj_t *sys = makeColumn(makeCard(p, kW - 24, LV_SIZE_CONTENT));
   makeLabel(sys, LV_SYMBOL_SETTINGS "  Système", &bf_font_18, colorText());
   gSetSystem = makeWrapLabel(sys, "", &bf_font_14, colorMuted(), kW - 48);
   makeButton(sys, LV_SYMBOL_EDIT " Renommer", renameCb, nullptr);
   lv_obj_t *reboot = makeButton(sys, LV_SYMBOL_REFRESH " Redémarrer", rebootCb, nullptr);
-  lv_obj_set_style_bg_color(reboot, lv_color_hex(0x5A3A3A), 0);
+  styleSecondary(reboot);
+  lv_obj_set_style_text_color(reboot, colorError(), 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -535,6 +639,10 @@ void tick() {
     if (ap) {
       w += "\n\nPoint d'accès de configuration :\n" + WiFi.softAPSSID() + "  (mot de passe bigfarm-setup)\n" +
            "puis http://" + WiFi.softAPIP().toString() + "/wifi";
+    }
+    if (gActions.hasPassword) {
+      w += gActions.hasPassword() ? "\nMot de passe BigFarm : défini"
+                                  : "\nMot de passe BigFarm : aucun (modules ouverts à tout le réseau)";
     }
     lv_label_set_text(gSetWifi, w.c_str());
 
@@ -621,7 +729,7 @@ void openTextInput(const char *title, const char *hint, const char *initial, boo
   lv_obj_align(t, LV_ALIGN_TOP_LEFT, 0, 2);
   lv_obj_t *close = lv_btn_create(gInput);
   lv_obj_set_size(close, 48, 40);
-  lv_obj_set_style_bg_color(close, lv_color_hex(0x2A363D), 0);
+  styleSecondary(close);
   lv_obj_align(close, LV_ALIGN_TOP_RIGHT, 0, 0);
   lv_obj_t *cl = lv_label_create(close);
   lv_label_set_text(cl, LV_SYMBOL_CLOSE);
@@ -648,7 +756,7 @@ void openTextInput(const char *title, const char *hint, const char *initial, boo
   if (password) {
     lv_obj_t *eye = lv_btn_create(gInput);
     lv_obj_set_size(eye, 50, 50);
-    lv_obj_set_style_bg_color(eye, lv_color_hex(0x2A363D), 0);
+    styleSecondary(eye);
     lv_obj_align(eye, LV_ALIGN_TOP_RIGHT, 0, 96);
     lv_obj_t *el = lv_label_create(eye);
     lv_label_set_text(el, LV_SYMBOL_EYE_OPEN);

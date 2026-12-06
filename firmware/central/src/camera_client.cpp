@@ -32,6 +32,16 @@ static int gResCurrent = -1;
 static volatile int gResRequested = -1;
 static volatile bool gResStale = true;
 
+// Timelapse de la caméra.
+static Timelapse gTl;
+static volatile bool gTlFast = false;
+static volatile bool gTlStale = true;
+static uint32_t gTlLastPoll = 0;
+static volatile int gTlCommand = -1;
+static volatile bool gTlConfigRequested = false;
+static String gTlConfigBody;
+static String gTlResult;
+
 // Tampons d'image (PSRAM) : un affiché, un en attente, un en cours d'écriture.
 static uint16_t *gBuf[kBuffers] = {nullptr};
 static uint16_t gBufW[kBuffers] = {0};
@@ -86,12 +96,38 @@ static String jsonField(const String &json, const char *key) {
   return end > start ? json.substring(start, end) : String();
 }
 
-static bool fetchInfo(const String &host, String &id, String &fw) {
+// Mot de passe BigFarm de la centrale, présenté aux autres modules (le même partout).
+static void authorize(HTTPClient &http) {
+  const String h = bf::auth::clientHeader();
+  if (h.length()) http.addHeader("Authorization", h);
+}
+
+static const char kAuthRefused[] = "mot de passe refusé par la caméra : mettre le même mot de passe BigFarm "
+                                   "sur la centrale (Réglages) et sur la caméra";
+
+// La centrale impose son thème aux modules qu'elle pilote.
+static void pushTheme(const String &host, const String &moduleTheme) {
+  const char *mine = bf::theme::current().id;
+  if (moduleTheme == mine) return;
+  HTTPClient http;
+  http.setConnectTimeout(3000);
+  http.setTimeout(5000);
+  if (!http.begin("http://" + host + "/api/theme")) return;
+  authorize(http);
+  http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+  const int code = http.POST(String("theme=") + mine);
+  http.end();
+  Serial.printf("[camera] thème « %s » envoyé à la caméra : %s\n", mine, code == 200 ? "OK" : String(code).c_str());
+}
+
+static bool fetchInfo(const String &host, String &id, String &fw, int &code) {
   HTTPClient http;
   http.setConnectTimeout(3000);
   http.setTimeout(3000);
+  code = -1;
   if (!http.begin("http://" + host + "/api/info")) return false;
-  const int code = http.GET();
+  authorize(http);
+  code = http.GET();
   bool ok = false;
   if (code == 200) {
     const String body = http.getString();
@@ -99,10 +135,146 @@ static bool fetchInfo(const String &host, String &id, String &fw) {
       id = jsonField(body, "identifiant");
       fw = jsonField(body, "firmware");
       ok = true;
+      pushTheme(host, jsonField(body, "theme"));
     }
   }
   http.end();
   return ok;
+}
+
+// Lecture minimale d'un nombre ou d'un booléen "clé":valeur.
+static long jsonNumber(const String &json, const char *key, long fallback) {
+  const String k = String("\"") + key + "\":";
+  const int a = json.indexOf(k);
+  if (a < 0) return fallback;
+  const char c = json[a + k.length()];
+  if (c != '-' && (c < '0' || c > '9')) return fallback;
+  return json.substring(a + k.length()).toInt();
+}
+
+static bool jsonBool(const String &json, const char *key) {
+  return json.indexOf(String("\"") + key + "\":true") >= 0;
+}
+
+static void parseTimelapse(const String &body) {
+  Timelapse t;
+  t.known = true;
+  t.readMs = millis();
+  t.active = jsonBool(body, "actif");
+  t.state = jsonField(body, "etat");
+  t.series = jsonField(body, "serie");
+  t.images = static_cast<uint32_t>(jsonNumber(body, "images", 0));
+  t.lastTime = jsonField(body, "derniere_heure");
+  t.lastSize = jsonField(body, "derniere_taille");
+  t.nextInS = jsonNumber(body, "prochaine_dans_s", -1);
+  t.errors = static_cast<uint32_t>(jsonNumber(body, "erreurs", 0));
+  t.lastError = jsonField(body, "derniere_erreur");
+  t.freeSpace = jsonField(body, "espace_libre");
+  t.intervalS = static_cast<uint32_t>(jsonNumber(body, "intervalle_s", 0));
+  t.start = jsonField(body, "debut");
+  t.end = jsonField(body, "fin");
+  t.resolution = static_cast<int>(jsonNumber(body, "resolution", -1));
+  Lock l;
+  gTl = t;
+}
+
+// GET ou POST sur l'API timelapse ; met l'état à jour avec la réponse. Renvoie le code HTTP.
+static int timelapseRequest(const String &host, const char *path, const String *postBody, String &error) {
+  HTTPClient http;
+  http.setConnectTimeout(3000);
+  http.setTimeout(8000);
+  if (!http.begin("http://" + host + path)) {
+    error = "adresse invalide";
+    return -1;
+  }
+  authorize(http);
+  int code;
+  if (postBody != nullptr) {
+    http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+    code = http.POST(*postBody);
+  } else {
+    code = http.GET();
+  }
+  const String body = code > 0 ? http.getString() : String();
+  http.end();
+  if (code > 0 && body.indexOf("\"reglages\"") >= 0) parseTimelapse(body);
+  if (code == 200) return code;
+  if (code == 401) {
+    error = "mot de passe BigFarm refusé par la caméra";
+  } else if (code > 0) {
+    const String e = jsonField(body, "erreur");
+    error = e.length() ? e : "code " + String(code);
+  } else {
+    error = "caméra injoignable";
+  }
+  return code;
+}
+
+// Commandes, réglages et lecture périodique du timelapse (tâche de la caméra).
+static void serviceTimelapse(const String &host) {
+  String error;
+  const int cmd = gTlCommand;
+  if (cmd >= 0) {
+    gTlCommand = -1;
+    static const char *const kPaths[] = {"/api/timelapse/demarrer", "/api/timelapse/arreter",
+                                         "/api/timelapse/reprendre"};
+    const String empty;
+    const int code = timelapseRequest(host, kPaths[cmd], &empty, error);
+    Lock l;
+    gTlResult = code == 200 ? String("OK") : "Échec : " + error;
+    gTlLastPoll = millis();
+    return;
+  }
+  if (gTlConfigRequested) {
+    String body;
+    {
+      Lock l;
+      body = gTlConfigBody;
+      gTlConfigRequested = false;
+    }
+    const int code = timelapseRequest(host, "/api/timelapse", &body, error);
+    Lock l;
+    gTlResult = code == 200 ? String("OK") : "Échec : " + error;
+    gTlLastPoll = millis();
+    return;
+  }
+  const uint32_t period = gTlFast ? 3000 : 30000;
+  if (gTlStale || millis() - gTlLastPoll >= period) {
+    gTlStale = false;
+    gTlLastPoll = millis();
+    timelapseRequest(host, "/api/timelapse", nullptr, error);
+  }
+}
+
+Timelapse timelapse() {
+  Lock l;
+  return gTl;
+}
+
+void watchTimelapse(bool fast) {
+  if (fast && !gTlFast) gTlStale = true;
+  gTlFast = fast;
+}
+
+void timelapseCommand(TimelapseCommand command) {
+  {
+    Lock l;
+    gTlResult = "";
+  }
+  gTlCommand = static_cast<int>(command);
+}
+
+void timelapseConfigure(uint32_t intervalS, const String &start, const String &end, int resolution) {
+  Lock l;
+  gTlResult = "";
+  gTlConfigBody = "intervalle_s=" + String(intervalS) + "&debut=" + start + "&fin=" + end;
+  if (resolution >= 0) gTlConfigBody += "&resolution=" + String(resolution);
+  gTlConfigRequested = true;
+}
+
+String timelapseResult() {
+  Lock l;
+  return gTlResult;
 }
 
 // Lit /api/camera : liste des résolutions et réglage courant.
@@ -147,6 +319,7 @@ static void fetchResolutions(const String &host) {
   http.setConnectTimeout(3000);
   http.setTimeout(3000);
   if (!http.begin("http://" + host + "/api/camera")) return;
+  authorize(http);
   if (http.GET() == 200) parseSettings(http.getString(), true);
   http.end();
 }
@@ -159,13 +332,14 @@ static void doSetResolution(const String &host) {
   http.setConnectTimeout(3000);
   http.setTimeout(8000);
   if (!http.begin("http://" + host + "/api/camera")) return;
+  authorize(http);
   http.addHeader("Content-Type", "application/x-www-form-urlencoded");
   const int code = http.POST("resolution=" + String(id));
   if (code == 200) {
     parseSettings(http.getString(), false);
   } else {
     Lock l;
-    gStatus.message = "changement de résolution refusé (code " + String(code) + ")";
+    gStatus.message = code == 401 ? String(kAuthRefused) : "changement de résolution refusé (code " + String(code) + ")";
   }
   http.end();
 }
@@ -218,9 +392,12 @@ static void discover() {
     return;
   }
   String infoId, infoFw;
-  if (fetchInfo(host, infoId, infoFw)) {
+  int infoCode = -1;
+  if (fetchInfo(host, infoId, infoFw, infoCode)) {
     id = infoId;
     fw = infoFw;
+  } else if (infoCode == 401) {
+    Serial.printf("[camera] %s : %s\n", host.c_str(), kAuthRefused);
   } else if (manual) {
     setState(STATE_NOT_FOUND, "pas de réponse de " + host);
     // L'adresse manuelle est gardée : nouvel essai plus tard.
@@ -250,10 +427,13 @@ static void doPhoto(const String &host) {
   if (!http.begin("http://" + host + "/api/photo")) {
     result = "Échec : adresse invalide";
   } else {
+    authorize(http);
     const int code = http.POST("");
     const String body = code > 0 ? http.getString() : String();
     if (code == 200) {
       result = "Photo enregistrée : " + jsonField(body, "nom");
+    } else if (code == 401) {
+      result = "Échec : mot de passe BigFarm refusé par la caméra";
     } else if (code > 0) {
       const String err = jsonField(body, "erreur");
       result = "Échec : " + (err.length() ? err : String("code ") + String(code));
@@ -392,11 +572,15 @@ static void streamSession(const String &host) {
     setState(STATE_ERROR, "connexion impossible à " + host + ":81");
     return;
   }
-  c.print("GET /stream HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n");
+  const String auth = bf::auth::clientHeader();
+  c.print("GET /stream HTTP/1.1\r\nHost: " + host + "\r\n" + (auth.length() ? "Authorization: " + auth + "\r\n" : String()) +
+          "Connection: close\r\n\r\n");
 
   String line;
   if (!readLine(c, line) || line.indexOf(" 200") < 0) {
-    setState(STATE_ERROR, line.length() ? "réponse : " + line : String("pas de réponse"));
+    setState(STATE_ERROR, line.indexOf(" 401") >= 0 ? String(kAuthRefused)
+                          : line.length()            ? "réponse : " + line
+                                                     : String("pas de réponse"));
     c.stop();
     return;
   }
@@ -410,6 +594,9 @@ static void streamSession(const String &host) {
   while (gWanted && c.connected()) {
     if (gPhotoRequested) doPhoto(host);
     if (gResRequested >= 0) doSetResolution(host);
+    if (gTlCommand >= 0 || gTlConfigRequested || millis() - gTlLastPoll >= (gTlFast ? 3000u : 30000u)) {
+      serviceTimelapse(host);
+    }
 
     // En-têtes de la partie suivante : on cherche Content-Length puis la ligne vide.
     size_t len = 0;
@@ -501,6 +688,7 @@ static void task(void *) {
     }
     if (gPhotoRequested) doPhoto(host);
     if (gResRequested >= 0) doSetResolution(host);
+    serviceTimelapse(host);
     if (!gWanted) {
       if (state != STATE_IDLE) setState(STATE_IDLE, "");
       delay(100);

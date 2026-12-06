@@ -10,14 +10,20 @@ namespace ui {
 
 enum Page { PAGE_HOME = 0, PAGE_CAMERA, PAGE_MEASURES, PAGE_COMMANDS, PAGE_MODULES, PAGE_SETTINGS, PAGE_COUNT };
 
-// Couleurs communes.
+// Couleurs du thème (version sombre ; voir bf_theme et themes/themes.json).
 lv_color_t colorBg();
+lv_color_t colorBar();         // barres du haut et du bas
 lv_color_t colorCard();
+lv_color_t colorCard2();       // boutons secondaires, champs
 lv_color_t colorAccent();
+lv_color_t colorAccentText();  // texte sur un fond d'accent
+lv_color_t colorAccent2();     // touche de couleur du thème
 lv_color_t colorWarning();
 lv_color_t colorError();
 lv_color_t colorText();
 lv_color_t colorMuted();
+// Bouton secondaire : fond colorCard2(), texte colorText().
+void styleSecondary(lv_obj_t *button);
 
 // Écran d'attente affiché pendant le démarrage (connexion Wi-Fi…).
 void showSplash(const char *message);
@@ -61,6 +67,14 @@ void showMessage(const char *title, const char *text);
 struct Actions {
   void (*openWifiPanel)() = nullptr;
   bool (*rename)(const char *name) = nullptr;
+  // Mot de passe BigFarm (commun à tous les modules) : false si invalide.
+  bool (*setPassword)(const char *pass) = nullptr;
+  bool (*hasPassword)() = nullptr;
+  // Thème : liste, courant, choix (la centrale redémarre ensuite pour repeindre l'écran).
+  int (*themeCount)() = nullptr;
+  const char *(*themeName)(int index) = nullptr;
+  int (*themeCurrent)() = nullptr;
+  void (*setTheme)(int index) = nullptr;
 };
 void setActions(const Actions &actions);
 

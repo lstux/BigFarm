@@ -1,0 +1,24 @@
+{
+  "_doc": "Thèmes BigFarm : source unique pour les modules (tools/themes/gen.py génère bf_theme_data.h) et le site (tools/site/build.py). Couleurs claires et sombres ; l'écran de la centrale utilise les sombres. Motif : themes/motifs/<id>.svg (currentColor = texte de l'en-tête, var(--accent2) = touche de couleur).",
+  "defaut": "sobre",
+  "themes": [
+    { "id": "sobre", "nom": "Sobre",
+      "clair": { "bg": "#f4f6f5", "surface": "#ffffff", "surface2": "#e8efec", "text": "#1c2421", "muted": "#5a6a64", "accent": "#14805f", "accent2": "#2f6fb0", "header1": "#1aa57b", "header2": "#127a5b", "border": "#d6e0dc", "danger": "#b3261e" },
+      "sombre": { "bg": "#10161a", "surface": "#1c252b", "surface2": "#2a363d", "text": "#e8eeec", "muted": "#94a6a0", "accent": "#1fbf8f", "accent2": "#7fb8f0", "header1": "#14342b", "header2": "#0b1013", "border": "#2c3a40", "danger": "#ff8a80" } },
+    { "id": "tropical", "nom": "Tropical",
+      "clair": { "bg": "#eef9f5", "surface": "#ffffff", "surface2": "#d9f0e8", "text": "#0f2e2a", "muted": "#456963", "accent": "#0b7f70", "accent2": "#e8603f", "header1": "#0b5d4b", "header2": "#0f8c7a", "border": "#c8e6dc", "danger": "#b3261e" },
+      "sombre": { "bg": "#0a1a18", "surface": "#112c28", "surface2": "#1a3e38", "text": "#e6f7f2", "muted": "#94bdb3", "accent": "#2ec4b0", "accent2": "#ff8a6b", "header1": "#0d4a3e", "header2": "#08201c", "border": "#1e4a42", "danger": "#ff8a80" } },
+    { "id": "champetre", "nom": "Champêtre",
+      "clair": { "bg": "#faf6ec", "surface": "#fffdf7", "surface2": "#efe9d8", "text": "#38382a", "muted": "#66634f", "accent": "#5e7a4c", "accent2": "#7d64ad", "header1": "#7f9a6b", "header2": "#958350", "border": "#e2d9c2", "danger": "#b3261e" },
+      "sombre": { "bg": "#1b1a14", "surface": "#28271e", "surface2": "#37362a", "text": "#f1ecdc", "muted": "#b5ae95", "accent": "#a3c08e", "accent2": "#bba8e2", "header1": "#3b4230", "header2": "#1b1a14", "border": "#45432f", "danger": "#ff8a80" } },
+    { "id": "potager", "nom": "Potager",
+      "clair": { "bg": "#f7f2ec", "surface": "#ffffff", "surface2": "#efe4d8", "text": "#3b2a20", "muted": "#6e594a", "accent": "#3f7a2c", "accent2": "#d2401f", "header1": "#6b4a33", "header2": "#4a7a34", "border": "#e2d4c4", "danger": "#b3261e" },
+      "sombre": { "bg": "#19130f", "surface": "#261d17", "surface2": "#362a21", "text": "#f3e9df", "muted": "#bfa995", "accent": "#7cc061", "accent2": "#ff6b4a", "header1": "#40301f", "header2": "#19130f", "border": "#45342a", "danger": "#ff8a80" } },
+    { "id": "desert", "nom": "Désert",
+      "clair": { "bg": "#fbf3e8", "surface": "#fffaf3", "surface2": "#f2e2cc", "text": "#3d2b1f", "muted": "#755e4b", "accent": "#a85a24", "accent2": "#4f8a4a", "header1": "#c27a35", "header2": "#a85a24", "border": "#e8d4b8", "danger": "#b3261e" },
+      "sombre": { "bg": "#1d150f", "surface": "#2b2017", "surface2": "#3b2c20", "text": "#f6ead9", "muted": "#c4a98c", "accent": "#e8925a", "accent2": "#86bd7e", "header1": "#55331d", "header2": "#1d150f", "border": "#4b3626", "danger": "#ff8a80" } },
+    { "id": "japonais", "nom": "Jardin japonais",
+      "clair": { "bg": "#f5f3ef", "surface": "#ffffff", "surface2": "#ebe6dd", "text": "#262626", "muted": "#615b53", "accent": "#3a6a4a", "accent2": "#bf3526", "header1": "#2c4a3a", "header2": "#4a7258", "border": "#dcd5c9", "danger": "#b3261e" },
+      "sombre": { "bg": "#141414", "surface": "#1f1f1d", "surface2": "#2d2c29", "text": "#eeeae3", "muted": "#aba496", "accent": "#72ad84", "accent2": "#ec6a5c", "header1": "#233a2e", "header2": "#141414", "border": "#3a3833", "danger": "#ff8a80" } }
+  ]
+}

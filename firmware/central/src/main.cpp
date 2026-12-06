@@ -18,6 +18,7 @@
 
 #include "board_guition_4848s040.h"
 #include "camera_client.h"
+#include "web_app.h"
 #include "camera_view.h"
 #include "display.h"
 #include "ui.h"
@@ -187,12 +188,15 @@ static void handleCameraHost() {
     return;
   }
   camclient::setManualHost(host);
-  server.sendHeader("Location", "/", true);
+  server.sendHeader("Location", "/diag", true);
   server.send(303, "text/plain", "");
 }
 
 static void setupWeb() {
-  server.on("/", HTTP_GET, []() { bf::sendDiagPage(server, kCameraFormHtml); });
+  bf::addNavLink("/", "Accueil");
+  bf::addNavLink("/diag", "Diagnostic");
+  server.on("/diag", HTTP_GET, []() { bf::sendDiagPage(server, kCameraFormHtml); });
+  webapp::begin(server);
   server.on("/camera", HTTP_POST, handleCameraHost);
   server.on("/api/diag", HTTP_GET, []() {
     server.sendHeader("Cache-Control", "no-store");
@@ -213,6 +217,21 @@ static void setupConsole() {
     }
     wifi.saveCredentials(ssid, pass);
   });
+  console.add("motdepasse", "motdepasse <nouveau> : mot de passe BigFarm, commun à tous les modules (sans argument : état)",
+              [](const String &args) {
+                String a = args;
+                a.trim();
+                if (a.length() == 0) {
+                  Serial.println(bf::auth::hasPassword() ? "Mot de passe BigFarm : défini" : "Mot de passe BigFarm : aucun");
+                  return;
+                }
+                if (!bf::auth::set(a)) {
+                  Serial.printf("Mot de passe invalide : %u à %u caractères, sans accents ni espaces au bord\n",
+                                bf::auth::kMinLength, bf::auth::kMaxLength);
+                  return;
+                }
+                Serial.println("Mot de passe enregistré ; redémarrage pour l'appliquer.");
+              });
   console.add("oublier", "oublie le réseau Wi-Fi et redémarre", [](const String &) { wifi.forget(); });
   console.add("i2c", "relance le scan du bus du tactile", [](const String &) { scanTouchBus(); });
   console.add("sd", "relance le test de la microSD", [](const String &) {
@@ -285,6 +304,15 @@ static void setupConsole() {
 
 static void saveWifi(const String &ssid, const String &pass) { wifi.saveCredentials(ssid, pass); }
 static bool renameModule(const char *name) { return wifi.rename(String(name)); }
+static bool setBigFarmPassword(const char *pass) {
+  const String p(pass);
+  return p.length() > 0 && bf::auth::set(p);  // otaLoop redémarre pour l'appliquer
+}
+static bool hasBigFarmPassword() { return bf::auth::hasPassword(); }
+static int themeCount() { return static_cast<int>(bf::theme::kThemeCount); }
+static const char *themeName(int i) { return bf::theme::kThemes[i].name; }
+static int themeCurrent() { return static_cast<int>(&bf::theme::current() - bf::theme::kThemes); }
+static void setTheme(int i) { bf::theme::set(bf::theme::kThemes[i].id); }
 
 static void otaStart() {
   camclient::setWanted(false);
@@ -347,6 +375,12 @@ void setup() {
     ui::Actions actions;
     actions.openWifiPanel = wifipanel::open;
     actions.rename = renameModule;
+    actions.setPassword = setBigFarmPassword;
+    actions.hasPassword = hasBigFarmPassword;
+    actions.themeCount = themeCount;
+    actions.themeName = themeName;
+    actions.themeCurrent = themeCurrent;
+    actions.setTheme = setTheme;
     ui::setActions(actions);
     wifipanel::setSaveHandler(saveWifi);
     ui::begin();
@@ -356,7 +390,21 @@ void setup() {
   Serial.println("Tapez « aide » pour la liste des commandes.");
 }
 
+// Changement de thème (écran ou page web) : redémarrage pour repeindre l'écran ;
+// au retour, la centrale impose le nouveau thème à la caméra.
+static void checkThemeChange() {
+  static uint32_t seen = 0;
+  static uint32_t restartAt = 0;
+  if (bf::theme::revision() != seen) {
+    seen = bf::theme::revision();
+    if (display::ready()) ui::showOverlay("Apparence", "Nouveau thème : redémarrage…", -1);
+    restartAt = millis() + 1500;
+  }
+  if (restartAt != 0 && static_cast<int32_t>(millis() - restartAt) >= 0) ESP.restart();
+}
+
 void loop() {
+  checkThemeChange();
   server.handleClient();
   wifi.loop();
   bf::otaLoop();

@@ -1,5 +1,8 @@
 #include "bf_wifi.h"
 
+#include "bf_auth.h"
+#include "bf_theme.h"
+
 #include <ESPmDNS.h>
 #include <Preferences.h>
 #include <WiFi.h>
@@ -19,6 +22,8 @@ static const uint32_t kReopenApAfterMs = 120000;
 void WifiSetup::begin(WebServer &server, const String &moduleId) {
   server_ = &server;
   id_ = moduleId;
+  auth::protect(server);  // avant toute route : le contrôle du mot de passe passe en premier
+  theme::registerRoutes(server);
   // "bf-cam-a1b2c3" -> "BigFarm-cam-a1b2c3"
   apSsid_ = String("BigFarm-") + (id_.startsWith("bf-") ? id_.substring(3) : id_);
 
@@ -50,6 +55,7 @@ void WifiSetup::begin(WebServer &server, const String &moduleId) {
   server.on("/wifi", HTTP_POST, [this]() { handleSave(); });
   server.on("/wifi/oublier", HTTP_POST, [this]() { handleForget(); });
   server.on("/nom", HTTP_POST, [this]() { handleRename(); });
+  server.on("/motdepasse", HTTP_POST, [this]() { handlePassword(); });
   server.onNotFound([this]() { handleNotFound(); });
 }
 
@@ -189,11 +195,12 @@ void WifiSetup::handlePage() {
   }
   Serial.printf("[wifi] scan : %d réseau(x)\n", n);
 
-  String page = pageHeader("Wi-Fi — " + id_);
+  String page = pageHeader("Réglages");
   page += F("<style>.reseaux{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}"
-            ".reseaux button{display:flex;justify-content:space-between;background:#eef3f1;color:#1c2421;"
-            "border:1px solid #cdd8d4;text-align:left}.reseaux button.choisi{border-color:#1fbf8f;background:#dff6ee}"
-            ".sig{color:#1fbf8f;letter-spacing:-1px;white-space:nowrap;margin-left:12px}</style>");
+            ".reseaux button{display:flex;justify-content:space-between;background:var(--surface2);color:var(--text);"
+            "border:1px solid var(--border);text-align:left;font-weight:500}"
+            ".reseaux button.choisi{border-color:var(--accent);outline:2px solid var(--accent)}"
+            ".sig{color:var(--accent);letter-spacing:-1px;white-space:nowrap;margin-left:12px}</style>");
   page += F("<section><h2>État</h2><p>");
   if (connected()) {
     page += "Connecté à « " + htmlEscape(WiFi.SSID()) + " », adresse " + WiFi.localIP().toString() + ".";
@@ -235,8 +242,9 @@ void WifiSetup::handlePage() {
   page += F("\"><label for=\"pass\">Mot de passe</label>"
             "<input id=\"pass\" name=\"pass\" type=\"password\" autocomplete=\"off\">"
             "<p><label style=\"display:inline\"><input type=\"checkbox\" "
-            "onchange=\"document.getElementById('pass').type=this.checked?'text':'password'\"> Afficher</label></p>"
-            "<p><button type=\"submit\">Enregistrer et redémarrer</button></p></form></section>"
+            "onchange=\"document.getElementById('pass').type=this.checked?'text':'password'\"> Afficher</label></p>");
+  page += passwordFields(!auth::hasPassword());
+  page += F("<p><button type=\"submit\">Enregistrer et redémarrer</button></p></form></section>"
             "<section><h2>Nom sur le réseau</h2>"
             "<form method=\"post\" action=\"/nom\">"
             "<label for=\"nom\">Le module sera joignable sur http://&lt;nom&gt;.local/ "
@@ -244,8 +252,10 @@ void WifiSetup::handlePage() {
             "<input id=\"nom\" name=\"nom\" maxlength=\"32\" autocapitalize=\"off\" "
             "pattern=\"[a-z0-9]([a-z0-9-]*[a-z0-9])?\" value=\"");
   page += htmlEscape(host_);
-  page += F("\"><p><button type=\"submit\">Renommer et redémarrer</button></p></form></section>"
-            "<section><h2>Oublier le réseau</h2>"
+  page += F("\"><p><button type=\"submit\">Renommer et redémarrer</button></p></form></section>");
+  page += passwordSection();
+  page += theme::settingsSection();
+  page += F("<section><h2>Oublier le réseau</h2>"
             "<form method=\"post\" action=\"/wifi/oublier\" "
             "onsubmit=\"return confirm('Oublier le réseau et redémarrer en point d\\'accès ?')\">"
             "<button class=\"second\" type=\"submit\">Oublier et redémarrer</button></form></section>"
@@ -265,6 +275,15 @@ void WifiSetup::handleSave() {
     return;
   }
   const String pass = server_->arg("pass");
+  const String mdp = server_->arg("mdp");
+  if (mdp.length() || !auth::hasPassword()) {
+    String error;
+    if (!checkNewPassword(mdp, server_->arg("mdp2"), error)) {
+      sendPasswordError(error);
+      return;
+    }
+    auth::set(mdp);
+  }
   String page = pageHeader("Wi-Fi — " + id_);
   page += "<section><p>Réseau « " + htmlEscape(ssid) +
           " » enregistré. Le module redémarre et s'y connecte. Il sera joignable sur <b>http://" + id_ +
@@ -272,6 +291,71 @@ void WifiSetup::handleSave() {
   page += pageFooter();
   server_->send(200, "text/html; charset=utf-8", page);
   saveCredentials(ssid, pass);
+}
+
+// Champs « mot de passe BigFarm » (nouveau + confirmation).
+String WifiSetup::passwordFields(bool required) {
+  String f = F("<label for=\"mdp\">Mot de passe BigFarm (le même sur tous les modules, ");
+  f += String(auth::kMinLength);
+  f += F(" caractères au moins)");
+  f += required ? F(" — obligatoire") : F(" — vide : inchangé");
+  f += F("</label><input id=\"mdp\" name=\"mdp\" type=\"password\" autocomplete=\"new-password\" minlength=\"");
+  f += String(auth::kMinLength);
+  f += F("\" maxlength=\"");
+  f += String(auth::kMaxLength);
+  f += required ? F("\" required>") : F("\">");
+  f += F("<label for=\"mdp2\">Confirmer le mot de passe BigFarm</label>"
+         "<input id=\"mdp2\" name=\"mdp2\" type=\"password\" autocomplete=\"new-password\"");
+  f += required ? F(" required>") : F(">");
+  return f;
+}
+
+String WifiSetup::passwordSection() {
+  String s = F("<section id=\"motdepasse\"><h2>Mot de passe BigFarm</h2><p>");
+  s += auth::hasPassword()
+           ? F("Défini. Il protège les pages, le flux et les mises à jour de ce module. "
+               "Le navigateur le demande une fois (identifiant : <b>bigfarm</b>).")
+           : F("<b>Aucun</b> : le module est ouvert à tout le réseau.");
+  s += F(" Utiliser le même sur tous les modules : la centrale s'en sert pour les piloter.</p>"
+         "<form method=\"post\" action=\"/motdepasse\">");
+  s += passwordFields(true);
+  s += F("<p><button type=\"submit\">Enregistrer le mot de passe</button></p></form></section>");
+  return s;
+}
+
+bool WifiSetup::checkNewPassword(const String &pass, const String &confirm, String &error) {
+  if (!auth::valid(pass)) {
+    error = "Mot de passe BigFarm invalide : de " + String(auth::kMinLength) + " à " + String(auth::kMaxLength) +
+            " caractères, sans accents.";
+    return false;
+  }
+  if (pass != confirm) {
+    error = "Les deux mots de passe BigFarm sont différents.";
+    return false;
+  }
+  return true;
+}
+
+void WifiSetup::sendPasswordError(const String &error) {
+  String page = pageHeader("Mot de passe BigFarm");
+  page += "<section><p class=\"err\">" + htmlEscape(error) + "</p><p><a href=\"/wifi\">Retour</a></p></section>";
+  page += pageFooter();
+  server_->send(400, "text/html; charset=utf-8", page);
+}
+
+void WifiSetup::handlePassword() {
+  const String mdp = server_->arg("mdp");
+  String error;
+  if (!checkNewPassword(mdp, server_->arg("mdp2"), error) || !auth::set(mdp)) {
+    sendPasswordError(error.length() ? error : String("Enregistrement impossible."));
+    return;
+  }
+  String page = pageHeader("Mot de passe BigFarm");
+  page += F("<section><p>Mot de passe enregistré. Le module redémarre ; le navigateur va ensuite le redemander (identifiant : <b>bigfarm</b>). "
+            "Penser à mettre le même sur les autres modules et sur la centrale.</p>"
+            "<p><a href=\"/\">Continuer</a></p></section>");
+  page += pageFooter();
+  server_->send(200, "text/html; charset=utf-8", page);
 }
 
 void WifiSetup::handleForget() {

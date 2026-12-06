@@ -14,10 +14,11 @@ Système modulaire pour surveiller ses plantes vertes : une caméra, des mesures
 
 | Fait (à valider sur le matériel) | À venir |
 |---|---|
-| Caméra : flux MJPEG, réglages enregistrés, photos et galerie sur microSD, timelapse | Copie des séries vers la centrale et galerie à l'écran |
+| Caméra : flux MJPEG, réglages enregistrés, photos et galerie sur microSD, timelapse | Galerie des séries sur l'écran de la centrale |
 | Centrale : écran tactile, navigation, clavier AZERTY, Wi-Fi depuis l'écran, vue de la caméra | Module de mesure (BME280 / AHT20) et page Mesures |
 | Nom `.local` personnalisable, mises à jour sans fil (OTA), luminosité réglable | Commandes et actionneurs |
 | Page d'installation dans le navigateur, guide de test | Lecture du niveau de batterie |
+| Mot de passe commun, pilotage de la caméra par la centrale (écran et web), téléchargements ZIP | Copie des séries sur la carte de la centrale |
 
 Le cadrage (v0.2) et le suivi des jalons sont dans le Notebook du projet. Les choix techniques sont dans [Décisions](docs/decisions.md).
 
@@ -26,6 +27,8 @@ Le cadrage (v0.2) et le suivi des jalons sont dans le Notebook du projet. Les ch
 | Je veux… | Page |
 |---|---|
 | Mettre le firmware sur une carte | [Installer](docs/installer.md) |
+| Tout piloter depuis un navigateur (caméra, timelapse, téléchargements) | `http://<centrale>.local/` · [Centrale](docs/centrale.md) |
+| Définir le mot de passe commun des modules | [Réseau et mises à jour](docs/reseau-et-maj.md#mot-de-passe-bigfarm) |
 | Tester ce qui a été fait et noter mes retours | [Guide de test](docs/guide-test.html) |
 | Monter la base de l'ESP32-CAM sur plaque | [Construire](docs/construire.md) |
 | Utiliser la caméra (flux, photos, timelapse) | [Caméra](docs/camera.md) |
@@ -48,6 +51,10 @@ site.json     titre, dépôt et menu du site
 ```
 
 Le premier brouillon (squelette + scan I2C) est conservé dans la branche `archive/first-draft`.
+
+## Thèmes
+
+Les couleurs et motifs des thèmes sont définis une seule fois dans `themes/` (`themes.json` et un SVG par thème) et servent aux modules (pages web, écran de la centrale) comme au site. Pour en ajouter un : une entrée dans `themes.json`, un motif `themes/motifs/<id>.svg`, puis `python3 tools/themes/gen.py`, qui vérifie les contrastes et régénère le code des modules.
 
 ## Ce site
 

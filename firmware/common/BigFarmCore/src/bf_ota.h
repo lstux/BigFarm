@@ -14,7 +14,7 @@ namespace bf {
 //   télécharge lui-même le dernier firmware compilé (bouton de la page /maj, commande série).
 // Après une mise à jour, le nouveau firmware doit retrouver le Wi-Fi en moins de 3 minutes ;
 // sinon, ou s'il plante avant, la puce revient au firmware précédent.
-// Mot de passe espota : le même que le point d'accès de configuration (bigfarm-setup).
+// Mot de passe espota : le mot de passe BigFarm (voir bf_auth.h), « bigfarm-setup » tant qu'aucun n'est défini.
 struct OtaHooks {
   void (*onStart)() = nullptr;                 // début de la mise à jour
   void (*onProgress)(uint8_t percent) = nullptr;

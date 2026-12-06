@@ -3,6 +3,7 @@
   "tagline": "Surveiller ses plantes vertes avec des modules ESP32",
   "repo": "lstux/BigFarm",
   "branch": "main",
+  "theme": "potager",
   "home": "README.md",
   "nav": [
     { "title": "Accueil", "src": "README.md" },

@@ -8,12 +8,12 @@
 #include <WiFiClientSecure.h>
 #include <esp_ota_ops.h>
 
+#include "bf_auth.h"
 #include "bf_system.h"
 #include "bf_web.h"
 
 namespace bf {
 
-static const char kOtaPassword[] = "bigfarm-setup";
 static const uint16_t kOtaPort = 3232;
 
 static WebServer *gServer = nullptr;
@@ -359,6 +359,13 @@ static void handleDone() {
 
 // ---------------------------------------------------------------------------
 
+// espota : le mot de passe BigFarm, ou « bigfarm-setup » tant qu'aucun n'est défini.
+static uint32_t gAuthRevision = 0;
+static void applyOtaPassword() {
+  gAuthRevision = auth::revision();
+  ArduinoOTA.setPassword(auth::hasPassword() ? auth::password().c_str() : auth::kDefaultOtaPassword);
+}
+
 void otaBegin(WebServer &server, const OtaHooks &hooks) {
   gServer = &server;
   gHooks = hooks;
@@ -368,7 +375,7 @@ void otaBegin(WebServer &server, const OtaHooks &hooks) {
   // espota (PlatformIO). Le mDNS est déjà démarré par WifiSetup : on annonce
   // seulement le service Arduino, sans redémarrer le mDNS.
   ArduinoOTA.setHostname(hostName().c_str());
-  ArduinoOTA.setPassword(kOtaPassword);
+  applyOtaPassword();
   ArduinoOTA.setPort(kOtaPort);
   ArduinoOTA.setMdnsEnabled(false);
   ArduinoOTA.setRebootOnSuccess(true);
@@ -398,6 +405,12 @@ void otaBegin(WebServer &server, const OtaHooks &hooks) {
 }
 
 void otaLoop() {
+  // ArduinoOTA ne change pas de mot de passe une fois démarré : redémarrage pour l'appliquer.
+  if (gAuthRevision != auth::revision() && gRestartAt == 0) {
+    gAuthRevision = auth::revision();
+    Serial.println("[maj] mot de passe changé : redémarrage pour l'appliquer aux mises à jour");
+    gRestartAt = millis() + 2000;
+  }
   ArduinoOTA.handle();
   siteLoop();
   if (gRestartAt != 0 && static_cast<int32_t>(millis() - gRestartAt) >= 0) {

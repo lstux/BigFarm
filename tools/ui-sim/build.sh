@@ -21,11 +21,14 @@ fi
 for f in "$CENTRAL"/src/fonts/*.c; do gcc $CF -c "$f" -o "obj/font_$(basename "$f" .c).fo"; done
 g++ -std=gnu++11 $CF -Istub -I"$CENTRAL/src" sim.cpp "$CENTRAL/src/ui.cpp" "$CENTRAL/src/camera_view.cpp" "$CENTRAL/src/wifi_panel.cpp" obj/*.fo obj/liblvgl.a -o sim
 ./sim
+# Un jeu de captures par thème (out/themes/)
+mkdir -p out/themes
+for t in $(python3 -c "import json;print(' '.join(x['id'] for x in json.load(open('$ROOT/themes/themes.json'))['themes']))"); do ./sim "$t"; done
 python3 - <<'PY'
 from PIL import Image
 import glob
-for f in glob.glob('out/*.ppm'):
+for f in glob.glob('out/*.ppm') + glob.glob('out/themes/*.ppm'):
     Image.open(f).save(f[:-4] + '.png')
 PY
-rm -f out/*.ppm
+rm -f out/*.ppm out/themes/*.ppm
 echo "Images : $(pwd)/out"

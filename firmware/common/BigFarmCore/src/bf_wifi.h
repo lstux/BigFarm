@@ -48,6 +48,11 @@ class WifiSetup {
   void handleSave();
   void handleForget();
   void handleRename();
+  void handlePassword();
+  static String passwordFields(bool required);
+  static String passwordSection();
+  static bool checkNewPassword(const String &pass, const String &confirm, String &error);
+  void sendPasswordError(const String &error);
   void handleNotFound();
 
   WebServer *server_ = nullptr;
