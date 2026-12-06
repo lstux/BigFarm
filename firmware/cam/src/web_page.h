@@ -46,11 +46,11 @@ static const char kCameraPageHtml[] PROGMEM = R"HTML(
 </section>
 <script>
 (function(){
-var urlFlux=location.protocol+'//'+location.hostname+':81/stream';
+var urlFlux=location.protocol+'//'+location.hostname+':81/stream?cle='+encodeURIComponent(window.CLE_FLUX||'');
 var flux=document.getElementById('flux'), arret=document.getElementById('arret');
 var bflux=document.getElementById('bflux'), f=document.getElementById('f'), msg=document.getElementById('msg');
 var actif=false, resolution=null;
-function demarrer(){flux.src=urlFlux+'?t='+Date.now();flux.hidden=false;arret.hidden=true;actif=true;bflux.textContent='Arrêter le flux';}
+function demarrer(){flux.src=urlFlux+'&t='+Date.now();flux.hidden=false;arret.hidden=true;actif=true;bflux.textContent='Arrêter le flux';}
 function arreter(){flux.src='';flux.removeAttribute('src');flux.hidden=true;arret.hidden=false;actif=false;bflux.textContent='Démarrer le flux';}
 bflux.onclick=function(){actif?arreter():demarrer();};
 document.getElementById('bphoto').onclick=function(){

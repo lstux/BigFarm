@@ -1,5 +1,6 @@
 #include "stream.h"
 
+#include <BigFarmCore.h>
 #include <WiFi.h>
 #include <esp_camera.h>
 
@@ -47,8 +48,8 @@ static void releaseSlot(int i) {
   portEXIT_CRITICAL(&gMux);
 }
 
-// Lit la ligne de requête ("GET /stream HTTP/1.1") et ignore les en-têtes.
-static bool readRequest(WiFiClient &c, String &path) {
+// Lit la ligne de requête ("GET /stream HTTP/1.1") et l'en-tête Authorization (les autres sont ignorés).
+static bool readRequest(WiFiClient &c, String &path, String &authorization) {
   const uint32_t start = millis();
   String line;
   bool firstLine = true;
@@ -71,10 +72,23 @@ static bool readRequest(WiFiClient &c, String &path) {
       firstLine = false;
     } else if (line.length() == 0) {
       return true;  // fin des en-têtes
+    } else if (line.length() > 14 && line.substring(0, 14).equalsIgnoreCase("Authorization:")) {
+      authorization = line.substring(14);
     }
     line = "";
   }
   return false;
+}
+
+// Mot de passe BigFarm (en-tête Basic, pour la centrale) ou clé du flux (?cle=…, pour les pages du module).
+static bool allowed(const String &path, const String &authorization) {
+  if (!bf::auth::hasPassword()) return true;
+  if (authorization.length() && bf::auth::checkHeader(authorization)) return true;
+  const int k = path.indexOf("cle=");
+  if (k < 0) return false;
+  int end = path.indexOf('&', k);
+  if (end < 0) end = path.length();
+  return path.substring(k + 4, end) == bf::auth::streamKey();
 }
 
 static bool writeAll(WiFiClient &c, const uint8_t *data, size_t len) {
@@ -94,11 +108,15 @@ static void clientTask(void *param) {
   Slot &slot = gSlots[args->slot];
   c.setNoDelay(true);
 
-  String path;
-  if (!readRequest(c, path)) {
+  String path, authorization;
+  if (!readRequest(c, path, authorization)) {
     c.stop();
   } else if (!path.startsWith("/stream")) {
     c.print("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nUtiliser /stream\n");
+    c.stop();
+  } else if (!allowed(path, authorization)) {
+    c.print("HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"BigFarm\"\r\n"
+            "Content-Type: text/plain\r\nConnection: close\r\n\r\nMot de passe BigFarm requis\n");
     c.stop();
   } else if (!cam::ready()) {
     c.print("HTTP/1.1 503 Service Unavailable\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n"

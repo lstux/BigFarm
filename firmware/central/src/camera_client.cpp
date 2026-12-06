@@ -86,12 +86,23 @@ static String jsonField(const String &json, const char *key) {
   return end > start ? json.substring(start, end) : String();
 }
 
-static bool fetchInfo(const String &host, String &id, String &fw) {
+// Mot de passe BigFarm de la centrale, présenté aux autres modules (le même partout).
+static void authorize(HTTPClient &http) {
+  const String h = bf::auth::clientHeader();
+  if (h.length()) http.addHeader("Authorization", h);
+}
+
+static const char kAuthRefused[] = "mot de passe refusé par la caméra : mettre le même mot de passe BigFarm "
+                                   "sur la centrale (Réglages) et sur la caméra";
+
+static bool fetchInfo(const String &host, String &id, String &fw, int &code) {
   HTTPClient http;
   http.setConnectTimeout(3000);
   http.setTimeout(3000);
+  code = -1;
   if (!http.begin("http://" + host + "/api/info")) return false;
-  const int code = http.GET();
+  authorize(http);
+  code = http.GET();
   bool ok = false;
   if (code == 200) {
     const String body = http.getString();
@@ -147,6 +158,7 @@ static void fetchResolutions(const String &host) {
   http.setConnectTimeout(3000);
   http.setTimeout(3000);
   if (!http.begin("http://" + host + "/api/camera")) return;
+  authorize(http);
   if (http.GET() == 200) parseSettings(http.getString(), true);
   http.end();
 }
@@ -159,13 +171,14 @@ static void doSetResolution(const String &host) {
   http.setConnectTimeout(3000);
   http.setTimeout(8000);
   if (!http.begin("http://" + host + "/api/camera")) return;
+  authorize(http);
   http.addHeader("Content-Type", "application/x-www-form-urlencoded");
   const int code = http.POST("resolution=" + String(id));
   if (code == 200) {
     parseSettings(http.getString(), false);
   } else {
     Lock l;
-    gStatus.message = "changement de résolution refusé (code " + String(code) + ")";
+    gStatus.message = code == 401 ? String(kAuthRefused) : "changement de résolution refusé (code " + String(code) + ")";
   }
   http.end();
 }
@@ -218,9 +231,12 @@ static void discover() {
     return;
   }
   String infoId, infoFw;
-  if (fetchInfo(host, infoId, infoFw)) {
+  int infoCode = -1;
+  if (fetchInfo(host, infoId, infoFw, infoCode)) {
     id = infoId;
     fw = infoFw;
+  } else if (infoCode == 401) {
+    Serial.printf("[camera] %s : %s\n", host.c_str(), kAuthRefused);
   } else if (manual) {
     setState(STATE_NOT_FOUND, "pas de réponse de " + host);
     // L'adresse manuelle est gardée : nouvel essai plus tard.
@@ -250,10 +266,13 @@ static void doPhoto(const String &host) {
   if (!http.begin("http://" + host + "/api/photo")) {
     result = "Échec : adresse invalide";
   } else {
+    authorize(http);
     const int code = http.POST("");
     const String body = code > 0 ? http.getString() : String();
     if (code == 200) {
       result = "Photo enregistrée : " + jsonField(body, "nom");
+    } else if (code == 401) {
+      result = "Échec : mot de passe BigFarm refusé par la caméra";
     } else if (code > 0) {
       const String err = jsonField(body, "erreur");
       result = "Échec : " + (err.length() ? err : String("code ") + String(code));
@@ -392,11 +411,15 @@ static void streamSession(const String &host) {
     setState(STATE_ERROR, "connexion impossible à " + host + ":81");
     return;
   }
-  c.print("GET /stream HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n");
+  const String auth = bf::auth::clientHeader();
+  c.print("GET /stream HTTP/1.1\r\nHost: " + host + "\r\n" + (auth.length() ? "Authorization: " + auth + "\r\n" : String()) +
+          "Connection: close\r\n\r\n");
 
   String line;
   if (!readLine(c, line) || line.indexOf(" 200") < 0) {
-    setState(STATE_ERROR, line.length() ? "réponse : " + line : String("pas de réponse"));
+    setState(STATE_ERROR, line.indexOf(" 401") >= 0 ? String(kAuthRefused)
+                          : line.length()            ? "réponse : " + line
+                                                     : String("pas de réponse"));
     c.stop();
     return;
   }

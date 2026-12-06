@@ -202,6 +202,8 @@ static void handleCameraPage() {
   if (!cam::ready()) {
     page += F("<section><p class=\"err\">Caméra indisponible : voir le <a href=\"/diag\">diagnostic</a>.</p></section>");
   }
+  // Clé du flux (port 81) : l'image du flux ne peut pas redemander le mot de passe.
+  page += "<script>window.CLE_FLUX='" + bf::auth::streamKey() + "';</script>";
   page += FPSTR(kCameraPageHtml);
   page += bf::pageFooter();
   server.send(200, "text/html; charset=utf-8", page);
@@ -242,6 +244,21 @@ static void setupConsole() {
   console.add("nom", "nom <nom> : nom sur le réseau (<nom>.local), vide = par défaut", [](const String &args) {
     if (!wifi.rename(args)) Serial.println("Nom invalide : minuscules, chiffres et tirets, 32 caractères au plus");
   });
+  console.add("motdepasse", "motdepasse <nouveau> : mot de passe BigFarm, commun à tous les modules (sans argument : état)",
+              [](const String &args) {
+                String a = args;
+                a.trim();
+                if (a.length() == 0) {
+                  Serial.println(bf::auth::hasPassword() ? "Mot de passe BigFarm : défini" : "Mot de passe BigFarm : aucun");
+                  return;
+                }
+                if (!bf::auth::set(a)) {
+                  Serial.printf("Mot de passe invalide : %u à %u caractères, sans accents ni espaces au bord\n",
+                                bf::auth::kMinLength, bf::auth::kMaxLength);
+                  return;
+                }
+                Serial.println("Mot de passe enregistré ; redémarrage pour l'appliquer.");
+              });
   console.add("oublier", "oublie le réseau Wi-Fi et redémarre", [](const String &) { wifi.forget(); });
   console.add("mesure", "mesure de capture (SVGA, 10 images)",
               [](const String &) { cam::benchmark(FRAMESIZE_SVGA, 10); });

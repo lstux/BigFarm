@@ -61,6 +61,9 @@ void showMessage(const char *title, const char *text);
 struct Actions {
   void (*openWifiPanel)() = nullptr;
   bool (*rename)(const char *name) = nullptr;
+  // Mot de passe BigFarm (commun à tous les modules) : false si invalide.
+  bool (*setPassword)(const char *pass) = nullptr;
+  bool (*hasPassword)() = nullptr;
 };
 void setActions(const Actions &actions);
 

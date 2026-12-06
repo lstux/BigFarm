@@ -365,6 +365,36 @@ static void renameDone(const char *text) {
   }
 }
 
+// Mot de passe BigFarm : saisie puis confirmation.
+static String gPassFirst;
+
+static void passConfirmDone(const char *text) {
+  const String first = gPassFirst;
+  gPassFirst = "";
+  if (first != text) {
+    showMessage("Mot de passe BigFarm", "Les deux saisies sont différentes : rien n'a changé.");
+    return;
+  }
+  if (gActions.setPassword == nullptr || !gActions.setPassword(text)) {
+    showMessage("Mot de passe BigFarm", "Mot de passe invalide : 8 à 63 caractères, sans accents.");
+    return;
+  }
+  showOverlay("Mot de passe BigFarm", "Enregistré. Mettre le même sur chaque module.\nRedémarrage…", -1);
+}
+
+static void passFirstDone(const char *text) {
+  gPassFirst = text;
+  openTextInput("Confirmer le mot de passe", "Saisir à nouveau le mot de passe BigFarm", "", true, 63,
+                passConfirmDone);
+}
+
+static void passwordCb(lv_event_t *) {
+  openTextInput("Mot de passe BigFarm",
+                "Le même sur tous les modules : il protège leurs pages, et la centrale s'en sert pour les piloter. "
+                "8 caractères au moins.",
+                "", true, 63, passFirstDone);
+}
+
 static void renameCb(lv_event_t *) {
   openTextInput("Nom sur le réseau", "Joignable ensuite sur http://<nom>.local/ (vide = nom par défaut)",
                 bf::hostName().c_str(), false, 32, renameDone);
@@ -414,6 +444,7 @@ static void buildSettings(lv_obj_t *p) {
   makeLabel(wifi, LV_SYMBOL_WIFI "  Wi-Fi", &bf_font_18, colorText());
   gSetWifi = makeWrapLabel(wifi, "", &bf_font_14, colorMuted(), kW - 48);
   makeButton(wifi, LV_SYMBOL_WIFI " Changer de réseau", wifiPanelCb, nullptr);
+  makeButton(wifi, LV_SYMBOL_EDIT " Mot de passe BigFarm", passwordCb, nullptr);
 
   lv_obj_t *scr = makeColumn(makeCard(p, kW - 24, LV_SIZE_CONTENT));
   makeLabel(scr, LV_SYMBOL_IMAGE "  Écran", &bf_font_18, colorText());
@@ -535,6 +566,10 @@ void tick() {
     if (ap) {
       w += "\n\nPoint d'accès de configuration :\n" + WiFi.softAPSSID() + "  (mot de passe bigfarm-setup)\n" +
            "puis http://" + WiFi.softAPIP().toString() + "/wifi";
+    }
+    if (gActions.hasPassword) {
+      w += gActions.hasPassword() ? "\nMot de passe BigFarm : défini"
+                                  : "\nMot de passe BigFarm : aucun (modules ouverts à tout le réseau)";
     }
     lv_label_set_text(gSetWifi, w.c_str());
 

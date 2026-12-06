@@ -1,5 +1,7 @@
 #include "bf_web.h"
 
+#include "bf_auth.h"
+
 #include <vector>
 
 #include "bf_system.h"
@@ -75,6 +77,10 @@ String pageHeader(const String &title) {
     h += "</a>";
   }
   h += F("<a href=\"/wifi\">Wi-Fi</a><a href=\"/api/diag\">JSON</a></nav></header><main>");
+  if (!auth::hasPassword()) {
+    h += F("<section><p class=\"err\">Aucun mot de passe BigFarm : ce module est ouvert à tout le réseau. "
+           "<a href=\"/wifi#motdepasse\">En définir un</a> (le même sur tous les modules).</p></section>");
+  }
   return h;
 }
 
