@@ -26,10 +26,15 @@ flash() {
   mkdir -p "$out"
   cp "$build/bootloader.bin" "$build/partitions.bin" "$build/firmware.bin" "$out/"
   cp "$boot_app0" "$out/boot_app0.bin"
+  # « ota » : lu par le module qui se met à jour seul depuis le site (taille et md5 vérifiés).
+  local md5 size
+  md5="$(md5sum "$out/firmware.bin" | cut -d' ' -f1)"
+  size="$(stat -c %s "$out/firmware.bin")"
   cat > "$out/manifest.json" <<JSON
 {
   "name": "$4",
   "version": "$version",
+  "ota": { "path": "firmware.bin", "md5": "$md5", "size": $size },
   "new_install_prompt_erase": true,
   "builds": [{
     "chipFamily": "$5",

@@ -267,6 +267,16 @@ static void setupConsole() {
   console.add("page", "page <0-5> : affiche une page de l'écran", [](const String &args) {
     ui::showPage(static_cast<ui::Page>(args.toInt()));
   });
+  console.add("maj-site", "maj-site [installer] : dernière version publiée sur le site, ou l'installer", [](const String &args) {
+    if (args == "installer") {
+      bf::otaSiteInstall();
+      Serial.println("Mise à jour demandée : téléchargement dans un instant.");
+    } else if (bf::otaSiteCheck()) {
+      Serial.printf("Version publiée : %s%s\n", bf::otaSiteLatest().c_str(), bf::otaSiteNewer() ? " (plus récente : « maj-site installer »)" : " (déjà installée)");
+    } else {
+      Serial.println("Site illisible pour l'instant (Wi-Fi ?)");
+    }
+  });
   console.add("redemarrer", "redémarre la centrale", [](const String &) { ESP.restart(); });
 }
 

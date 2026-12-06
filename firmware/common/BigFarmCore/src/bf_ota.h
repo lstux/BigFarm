@@ -7,9 +7,13 @@
 
 namespace bf {
 
-// Mises à jour sans fil (OTA), deux façons :
+// Mises à jour sans fil (OTA), trois façons :
 // - depuis PlatformIO : environnement « -ota » (protocole espota, port 3232) ;
-// - depuis le navigateur : page /maj, envoi du fichier firmware.bin.
+// - depuis le navigateur : page /maj, envoi du fichier firmware.bin ;
+// - depuis le site du projet (GitHub Pages) : le module lit flash/<BF_UPDATE_DIR>/manifest.json et
+//   télécharge lui-même le dernier firmware compilé (bouton de la page /maj, commande série).
+// Après une mise à jour, le nouveau firmware doit retrouver le Wi-Fi en moins de 3 minutes ;
+// sinon, ou s'il plante avant, la puce revient au firmware précédent.
 // Mot de passe espota : le même que le point d'accès de configuration (bigfarm-setup).
 struct OtaHooks {
   void (*onStart)() = nullptr;                 // début de la mise à jour
@@ -23,6 +27,12 @@ void otaBegin(WebServer &server, const OtaHooks &hooks);
 void otaLoop();
 // Vrai pendant une mise à jour (les modules peuvent suspendre leurs tâches lourdes).
 bool otaInProgress();
+// Mise à jour depuis le site : lire la dernière version publiée (vrai si lue), installer au prochain otaLoop().
+bool otaSiteCheck();
+void otaSiteInstall();
+// Dernière version publiée (vide si jamais lue) et si elle est plus récente que celle qui tourne.
+String otaSiteLatest();
+bool otaSiteNewer();
 void addOtaStatus(JsonWriter &json);
 
 }  // namespace bf
